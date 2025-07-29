@@ -1,1 +1,3 @@
-# RR-REQVL
+# Resource Efficient Quantum Vector Loading (RE-QVL)
+
+
