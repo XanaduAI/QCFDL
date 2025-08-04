@@ -36,11 +36,12 @@ def mps_right_canonical(state, max_bond_dim):
 
     return mps
 
-def mps_error_and_resource(state_vector):
+def mps_error_and_resource(state_vector, split=0):
     """Obtain L2-error and resources for MPSPrep"""
     num_wires = int(np.ceil(np.log2(state_vector.shape[0])))
     max_bond_dim = 2 ** (num_wires - 1)
     bond_dims = np.geomspace(2, max_bond_dim, int(np.ceil(np.log2(max_bond_dim))))
+    control_wires = list(range(split))
 
     for bond_dim in bond_dims:
         wires = tuple(range(num_wires))

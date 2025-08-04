@@ -5,10 +5,11 @@ import pennylane.labs.resource_estimation as re
 
 from wf_utils import eval_approx_vec
 
-def qrom_error_and_resource(state_vector):
+def qrom_error_and_resource(state_vector, split=0):
     """Obtain L2-error and resources for QROMStatePreparation template"""
 
     num_state_wires = int(np.ceil(np.log2(state_vector.shape[0])))
+    control_wires = list(range(split))
     precision_wires = 16
     num_work_wires = 1
 

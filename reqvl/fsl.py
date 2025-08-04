@@ -18,12 +18,13 @@ def fsl_resource_circuit(fourier_coeffs, num_fourier, num_wires, res_wires):
     re.ResourceQFT(num_wires)
     return qml.state()
 
-def fsl_error_and_resource(state_vector):
+def fsl_error_and_resource(state_vector, split=0):
     """Obtain L2-error and resources for MPSPrep"""
 
     num_wires = int(np.ceil(np.log2(state_vector.shape[0])))
     max_four_dim = 2 ** (num_wires)
     four_dims = np.geomspace(2, max_four_dim, int(np.ceil(np.log2(max_four_dim))))
+    control_wires = list(range(split))
     res_wires = qml.registers({"work_wires": 1, "prec_wires": 20, "phase_gradient_wires":20, "state_wires": num_wires})
 
     fft_state = np.fft.fft(state_vector)

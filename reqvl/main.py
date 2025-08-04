@@ -13,22 +13,23 @@ def load_state_vector_resources(state_vector, target_error=1e-8, max_splits=3, m
 
     num_wires = int(np.ceil(np.log2(state_vector.shape[0])))
 
-    candidate_methods = [fsl_error_and_resource, mps_error_and_resource, sos_error_and_resource, ]
-    
+    candidate_methods = [
+        fsl_error_and_resource,
+        mps_error_and_resource,
+        qrom_error_and_resource,
+        sos_error_and_resource
+    ]
     
     min_methods, min_errors = "", np.inf
     for split in range(max_splits):
         state_vectors = np.array_split(state_vector, 2 ** split)
-        print(len(state_vectors))
         min_method, min_error = [], []
         for state in state_vectors:
-            method_errors = [method(state) or np.inf for method in candidate_methods]
+            method_errors = [method(state, split=split) or np.inf for method in candidate_methods]
             print(method_errors, candidate_methods[np.argmin(method_errors)])
             min_method.append(candidate_methods[np.argmin(method_errors)])
             min_error.append(np.min(method_errors))
-            #print(min_method, min_error)
 
-        #print(min_method, min_error)
         if np.sum(min_error) < min_errors:
             min_errors = np.sum(min_error)
             min_methods = min_method

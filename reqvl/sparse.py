@@ -5,11 +5,12 @@ import pennylane.labs.resource_estimation as re
 
 from wf_utils import eval_approx_vec
 
-def sos_error_and_resource(state_vector):
+def sos_error_and_resource(state_vector, split=0):
     """Obtain L2-error and resources for SOS template"""
 
     num_wires = int(np.ceil(np.log2(state_vector.shape[0])))
     num_nonzeros = np.nonzero(state_vector)[0].shape[0]
+    control_wires = list(range(split))
 
     total_slaters = int(np.ceil(np.log2(num_nonzeros)))
     total_indices = np.arange(1, total_slaters + 1)
