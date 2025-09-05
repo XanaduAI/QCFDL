@@ -37,9 +37,9 @@ class ResourceQSPBlockEncoding(re.ResourceOperator):
             ), poly_deg),
         ])
 
-        pg = re.resource_rep(re.ResourcePhaseGradient, {"prec_wires": prec_wires})
+        pg = re.resource_rep(re.ResourcePhaseGradient, {"num_wires": prec_wires})
         gate_lst.append(re.GateCount(pg, 1))
-        
+
         csa = re.resource_rep(re.ResourceControlled, {
             "base_cmpr_op": re.resource_rep(re.ResourceSemiAdder, {"max_register_size": prec_wires}),
             "num_ctrl_wires": 1,
@@ -94,7 +94,7 @@ def qsp_block_encoding_resource(state_vector, error=(1e-3, 1e-3), num_wires=None
     prec_wires = int(np.log2(np.pi * np.sqrt(num_wires - 1) / prec_error))
 
     res = re.estimate_resources(ResourceQSPBlockEncoding, gate_set=gate_set)(
-        poly_deg=poly_deg, prec_wires=prec_wires, per_eps_error=per_eps_error
+        poly_deg=int(poly_deg), prec_wires=prec_wires, per_eps_error=per_eps_error
     )
 
     if verbose:

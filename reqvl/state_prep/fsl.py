@@ -2,8 +2,8 @@ import numpy as np
 import pennylane as qml
 import pennylane.labs.resource_estimation as re
 
-from mottonen import ResourceMottonen
-from qrom import ResourceQROMStatePreparation
+from .mottonen import ResourceMottonen
+from .qrom import ResourceQROMStatePreparation
 
 
 def fsl_resource_circuit(fourier_coeffs, num_fourier, num_wires, aux_info):

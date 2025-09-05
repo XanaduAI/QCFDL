@@ -2,14 +2,22 @@ import numpy as np
 from pennylane import math as pmath
 import pennylane.labs.resource_estimation as re
 
-from fsl import fourier_loader_resource
-from mps import mps_resource
-from sparse import sos_resource
-from mottonen import mottonen_resource
-from qrom import qrom_prep_resource
+from state_prep import (
+    fourier_loader_resource,
+    mps_resource,
+    sos_resource,
+    mottonen_resource,
+    qrom_prep_resource
+)
 
+from block_encoding import (
+    qsp_block_encoding_resource,
+    walsh_block_encoding_resource,
+    mottonen_block_encoding_resource,
+    qrom_block_encoding_resource
+)
 
-METHODS = {
+STATE_PREP_METHODS = {
     "Fourier Serier Loader": fourier_loader_resource,
     "Matrix Product State": mps_resource,
     "Sum of Slaters": sos_resource,
@@ -17,20 +25,34 @@ METHODS = {
     "QROM State Prep": qrom_prep_resource
 }
 
+BLOCK_ENCODING_METHODS = {
+    "QSP Block Encoding": qsp_block_encoding_resource,
+    "Walsh Block Encoding": walsh_block_encoding_resource,
+    "Mottonen Block Encoding": mottonen_block_encoding_resource,
+    "QROM Block Encoding": qrom_block_encoding_resource
+}
+
 def compute_resources(
-        state_vector, error: float | tuple[float, float]=1e-3,  max_wires: int = None, max_splits: int=0, verbose: bool=False
+        amplitudes: np.ndarray,
+        error: float | tuple[float, float]=1e-3,
+        max_wires: int = None,
+        max_splits: int=0, 
+        prob_type: str = "state_prep",
+        verbose: bool=False
     ):
     """Compute the resources required to load the state vector into the quantum computer.
 
     Args:
-        state_vector (np.ndarray | sp.sparse.csr_array): The state vector to load.
+        amplitudes (np.ndarray | sp.sparse.csr_array): The state vector to load.
         error (float | tuple[float, float]): The error tolerance.
         max_wires (int): The maximum number of wires, where extra wires can be used as work wires.
         max_splits (int): The maximum number of splits to use.
+        prob_type (str): The type of problem to be solved.
+            Available options are "state_prep" and "block_encoding".
         verbose (bool): Whether to print the verbose output.
     """
 
-    num_wires = int(np.ceil(np.log2(pmath.shape(state_vector)[0])))
+    num_wires = int(np.ceil(np.log2(pmath.shape(amplitudes)[0])))
 
     if num_wires > max_wires:
         raise ValueError(
@@ -41,7 +63,13 @@ def compute_resources(
     if not isinstance(error, tuple):
         error = (error / 2, error / 2)
 
-    candidate_methods = METHODS
+    match prob_type:
+        case "state_prep":
+            candidate_methods = STATE_PREP_METHODS
+        case "block_encoding":
+            candidate_methods = BLOCK_ENCODING_METHODS
+        case _:
+            raise ValueError(f"Invalid problem type: {prob_type}")
 
     if max_wires == num_wires:
         if verbose:
@@ -51,9 +79,8 @@ def compute_resources(
     resources_results = []
     for name, method in candidate_methods.items():
         print(f"Method: {name} \n")
-        
         resources_results.append(
-            method(state_vector,
+            method(amplitudes,
                    error=error,
                    num_wires=num_wires,
                    max_wires=max_wires,
@@ -108,7 +135,7 @@ def load_state_vector_resources(state_vector, target_error=1e-8, max_splits=3, m
 
 if __name__ == "__main__":
     state_vector = np.random.normal(loc=0, scale=1, size=1024)
-    compute_resources(state_vector, max_wires=12, verbose=True)
+    compute_resources(state_vector, max_wires=12, verbose=True, prob_type="block_encoding")
 
     #min_methods, min_errors = load_state_vector_resources(state_vector, max_splits=3, max_num_wires=2, opt_param="t_gates")
     #print(min_methods, min_errors)

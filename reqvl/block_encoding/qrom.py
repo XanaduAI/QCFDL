@@ -9,8 +9,7 @@ from pennylane.labs.resource_estimation.resource_operator import (
     resource_rep,
 )
 
-from reqvl.qrom import ResourceQROM
-
+from state_prep.qrom import ResourceQROM
 
 def qrom_block_encoding_resource(state_vector, error=(1e-3, 0.0), num_wires=None, max_wires=None, max_splits=0, verbose=False):
     """Obtain Linf-error and resources for QROMStatePreparation template"""

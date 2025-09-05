@@ -3,7 +3,7 @@ from functools import reduce
 import numpy as np
 import pennylane.labs.resource_estimation as re
 
-from qrom import ResourceQROMStatePreparation
+from .qrom import ResourceQROMStatePreparation
 
 class ResourceSumOfSlatersStatePrep(re.ResourceOperator):
     r"""Resource class for preparing states using the Sum of Slaters method"""

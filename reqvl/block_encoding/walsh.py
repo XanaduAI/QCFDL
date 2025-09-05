@@ -68,7 +68,7 @@ def walsh_block_encoding_resource(state_vector, error=(1e-3, 1e-3), num_wires=No
         simplified_state = walsh_state.copy()
         simplified_state[:walsh_dim] = 0.0
         inverse_walsh_state = _walsh_hadamard_transform(simplified_state) / max_walsh_dim
-        error = np.linalg.norm(inverse_walsh_state - state_vector, ord="inf")
+        error = np.max(np.abs(inverse_walsh_state - state_vector))
         if error <= approx_error:
             break
 
