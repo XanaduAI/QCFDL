@@ -63,16 +63,6 @@ class ResourceMottonen(re.ResourceOperator):
         }
         return re.CompressedResourceOp(cls, params)
 
-
-# def _mottonen_resources(num_rotations, per_eps_error):
-#     n, t = num_rotations, round(1.149 * np.log2(1 / per_eps_error) + 9.2)
-#     return {qml.GlobalPhase: 1, qml.T: 2*n*t, qml.H: 2 * n, qml.S: 4 * n, qml.CNOT: 2 * (n - 1)}
-
-# mottonen_decomp = qml.register_resources(
-#     _mottonen_resources, qml.MottonenStatePreparation.compute_decomposition
-# )
-# qml.add_decomps(qml.MottonenStatePreparation, mottonen_decomp)
-
 def mottonen_resource(state_vector, error=(1e-3, 0.0), num_wires=None, max_wires=None, max_splits=0, verbose=False):
     """Obtain L2-error and resources for MottonenStatePreparation template"""
 
@@ -81,9 +71,6 @@ def mottonen_resource(state_vector, error=(1e-3, 0.0), num_wires=None, max_wires
 
     num_rotations = max(len(state_vector) - 1, 1)
     per_eps_error = prec_error / np.sqrt(num_rotations) # TODO: check this
-    # res = list_decomps(qml.MottonenStatePreparation)[-1].compute_resources(
-    #     num_rotations=num_rotations, per_eps_error=per_eps_error
-    # )
 
     res = re.estimate_resources(ResourceMottonen)(num_rotations, per_eps_error)
 
