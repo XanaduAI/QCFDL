@@ -31,7 +31,7 @@ def fsl_resource_circuit(fourier_coeffs, num_fourier, num_wires, aux_info):
     return qml.state()
 
 def fourier_loader_resource(state_vector, error=(1e-3, 1e-3), num_wires=None, max_wires=None, max_splits=0, verbose=False):
-    """Obtain L2-error and resources for MPSPrep"""
+    """Obtain L2-error and resources for FSL template."""
     
     prec_error, approx_error = error
     control_wires = list(range(max_splits))

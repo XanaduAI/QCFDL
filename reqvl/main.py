@@ -67,8 +67,6 @@ def compute_resources(
 
         print("--" * 20)
 
-        
-
     return resources_results
 
 

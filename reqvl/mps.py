@@ -184,8 +184,6 @@ class ResourceMPSPrep(re.ResourceOperator):
 
 
 
-    
-
 # def mps_error_and_resource(state_vector, split=0):
 #     """Obtain L2-error and resources for MPSPrep"""
 #     num_wires = int(np.ceil(np.log2(state_vector.shape[0])))
