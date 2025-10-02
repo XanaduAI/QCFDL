@@ -20,32 +20,13 @@ class ResourceMottonenBlockEncoding(re.ResourceOperator):
         keys are the operators and the associated values are the counts."""
 
         n = num_ctrls
-        n_2 = 2 ** (n + 1)
+        n_2 = 2 ** n
 
         ry = re.resource_rep(re.ResourceRY, {"eps": per_eps_error})
         gate_lst = [re.GateCount(ry, n_2)]
 
-        x = re.resource_rep(re.ResourceX)
-        gate_lst.append(re.GateCount(x, n * n_2))
-
         cnot = re.resource_rep(re.ResourceCNOT)
-        if n == 1:
-            gate_lst.append(re.GateCount(cnot, n_2))
-
-        toffoli = re.resource_rep(re.ResourceToffoli)
-        if n == 2:
-            gate_lst.append(re.GateCount(toffoli, n_2))
-
-        l_elbow = re.resource_rep(re.ResourceTempAND)
-        r_elbow = re.resource_rep(re.ResourceAdjoint, {"base_cmpr_op": l_elbow})
-
-        gate_lst.extend([
-            re.AllocWires(n - 2),
-            re.GateCount(l_elbow, n_2 * (n - 2)),
-            re.GateCount(r_elbow, n_2 * (n - 2)),
-            re.GateCount(toffoli, n_2),
-            re.FreeWires(n - 2),
-        ])
+        gate_lst.append(re.GateCount(cnot, n_2))
 
         return gate_lst
 
@@ -74,7 +55,7 @@ def mottonen_block_encoding_resource(state_vector, error=(1e-3, 0.0), num_wires=
     control_wires = list(range(max_splits))
 
     num_rotations = max(len(state_vector), 1)
-    per_eps_error = prec_error / np.sqrt(num_rotations) # TODO: check this
+    per_eps_error = prec_error / np.sqrt(num_rotations)
 
     num_ctrls = num_wires
 

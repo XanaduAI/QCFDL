@@ -88,6 +88,7 @@ def sos_resource(state_vector, error=(1e-3, 1e-3), num_wires=None, max_wires=Non
     gate_set = {"Hadamard", "S", "T", "CNOT", "GlobalPhase"}
     num_work_wires = max(0, max_wires - num_wires - num_prec_wires)
 
+
     res = re.estimate_resources(ResourceQROMStatePreparation, gate_set=gate_set, tight_budget=True, work_wires=num_work_wires)(
         num_state_qubits=int(sparse_index),
         num_precision_wires=num_prec_wires,

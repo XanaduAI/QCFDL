@@ -26,8 +26,8 @@ def qrom_prep_resource(state_vector, error=(1e-3, 0.0), num_wires=None, max_wire
     if num_wires is None:
         num_wires = int(np.ceil(np.log2(state_vector.shape[0])))
 
-    num_rotations = np.sqrt(max(len(state_vector) - 1, 1))
-    num_prec_wires = int(np.log2(np.pi * num_rotations / prec_error))
+    num_rotations = len(state_vector) - 1
+    num_prec_wires = int(np.log2(np.pi * np.sqrt(num_rotations) / prec_error))
 
     wf_creal = np.real_if_close(state_vector, tol=1000)
     gate_set = {"Hadamard", "S", "T", "CNOT", "GlobalPhase"}
@@ -42,7 +42,7 @@ def qrom_prep_resource(state_vector, error=(1e-3, 0.0), num_wires=None, max_wire
 
     if verbose:
         print(
-            f"Num rotations: {num_rotations} \t| # Precision wires: {num_prec_wires} \t| \n"
+            f"Num `rotations`: {num_rotations} \t| # Precision wires: {num_prec_wires} \t| \n"
             f"Resources: " + str(res)
         )
 
