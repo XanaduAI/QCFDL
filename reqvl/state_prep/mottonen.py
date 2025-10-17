@@ -5,44 +5,54 @@ from functools import reduce
 
 import numpy as np
 import pennylane as qml
-from pennylane.decomposition.decomposition_rule import list_decomps
-import pennylane.labs.resource_estimation as re
+import pennylane.estimator as qre
 
 
-class ResourceMottonen(re.ResourceOperator):
+class ResourceMottonen(qre.ResourceOperator):
     r"""Resource class for the ResourceMottonen template."""
 
-    resource_keys = {"num_rotations", "per_eps_error"}
+    resource_keys = {"num_rotations", "num_wires", "per_eps_error"}
 
-    def __init__(self, num_rotations, per_eps_error=1e-3, wires=None):
+    def __init__(self, num_rotations, num_wires=None, per_eps_error=1e-3, wires=None):
         # Overriding the default init method to allow for CompactState as an input.
         self.num_rotations = num_rotations
         self.per_eps_error = per_eps_error
+        
+        if wires is None:
+            if num_wires is None:
+                raise(ValueError, "Must provide one of ``wires`` or ``num_wires``")
+            self.num_wires = num_wires
+        
+        elif num_wires is not None and num_wires != len(wires):
+            raise(ValueError, f"Expected {num_wires} wires, got {wires}")
+
+        else:
+            self.num_wires = len(wires)
         super().__init__(wires=wires)
 
     @classmethod
-    def default_resource_decomp(
+    def resource_decomp(
         cls,
         num_rotations,
+        num_wires,
         per_eps_error,
-        **kwargs,
     ):
         r"""Returns a dictionary representing the resources of the operator. The
         keys are the operators and the associated values are the counts."""
         n, t = num_rotations, round(1.149 * np.log2(1 / per_eps_error) + 9.2)
 
-        G = re.ResourceGlobalPhase.resource_rep()
-        T = re.ResourceT.resource_rep()
-        H = re.ResourceHadamard.resource_rep()
-        S = re.ResourceS.resource_rep()
-        C = re.ResourceCNOT.resource_rep()
+        G = qre.GlobalPhase.resource_rep()
+        T = qre.T.resource_rep()
+        H = qre.Hadamard.resource_rep()
+        S = qre.S.resource_rep()
+        C = qre.CNOT.resource_rep()
 
         gate_counts = []
-        gate_counts.append(re.GateCount(G, 1))
-        gate_counts.append(re.GateCount(T, 2 * n * t))
-        gate_counts.append(re.GateCount(H, 2 * n))
-        gate_counts.append(re.GateCount(S, 4 * n))
-        gate_counts.append(re.GateCount(C, 2 * (n - 1)))
+        gate_counts.append(qre.GateCount(G, 1))
+        gate_counts.append(qre.GateCount(T, 2 * n * t))
+        gate_counts.append(qre.GateCount(H, 2 * n))
+        gate_counts.append(qre.GateCount(S, 4 * n))
+        gate_counts.append(qre.GateCount(C, 2 * (n - 1)))
 
         return gate_counts
 
@@ -51,17 +61,20 @@ class ResourceMottonen(re.ResourceOperator):
         r"""Returns a dictionary containing the minimal information needed to compute the resources."""
         return {
             "num_rotations": self.num_rotations,
+            "num_wires": self.num_wires,
             "per_eps_error": self.per_eps_error,
         }
 
     @classmethod
-    def resource_rep(cls, num_rotations, per_eps_error):
+    def resource_rep(cls, num_rotations, num_wires, per_eps_error):
         r"""Returns a compressed representation needed to compute a resource estimation."""
         params = {
             "num_rotations": num_rotations,
+            "num_wires": num_wires,
             "per_eps_error": per_eps_error,
         }
-        return re.CompressedResourceOp(cls, params)
+        return qre.CompressedResourceOp(cls, num_wires=num_wires, params=params)
+
 
 def mottonen_resource(state_vector, error=(1e-3, 0.0), num_wires=None, max_wires=None, max_splits=0, verbose=False):
     """Obtain L2-error and resources for MottonenStatePreparation template"""
@@ -72,7 +85,8 @@ def mottonen_resource(state_vector, error=(1e-3, 0.0), num_wires=None, max_wires
     num_rotations = max(len(state_vector) - 1, 1)
     per_eps_error = prec_error / np.sqrt(num_rotations) # TODO: check this
 
-    res = re.estimate_resources(ResourceMottonen)(num_rotations, per_eps_error)
+    num_op_wires = int(np.log2(len(state_vector)))  ## @KetpuntoG double check this is correct num wires
+    res = qre.estimate(ResourceMottonen)(num_rotations=num_rotations, per_eps_error=per_eps_error, num_wires=num_op_wires)
 
     if verbose:
         print(
@@ -80,4 +94,4 @@ def mottonen_resource(state_vector, error=(1e-3, 0.0), num_wires=None, max_wires
             f"Resources: " + str(res)
         )
 
-    return res.clean_gate_counts
+    return res.gate_counts

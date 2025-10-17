@@ -1,6 +1,6 @@
 import numpy as np
 from pennylane import math as pmath
-import pennylane.labs.resource_estimation as re
+import pennylane.estimator as qre
 
 from state_prep import (
     fourier_loader_resource,

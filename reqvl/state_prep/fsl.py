@@ -1,6 +1,6 @@
 import numpy as np
 import pennylane as qml
-import pennylane.labs.resource_estimation as re
+import pennylane.estimator as qre
 
 from .mottonen import ResourceMottonen
 from .qrom import ResourceQROMStatePreparation
@@ -21,13 +21,14 @@ def fsl_resource_circuit(fourier_coeffs, num_fourier, num_wires, aux_info):
     else:
         num_rotations = max(len(fourier_coeffs) - 1, 1)
         ResourceMottonen(
+            num_wires=num_wires,  ## @KetpuntoG double check if this value is correct here
             num_rotations=num_rotations,
             per_eps_error=aux_info["prec_error"] / np.sqrt(num_rotations)
         )
     for wire in range(num_wires - num_fourier):
-        re.ResourceCNOT(wires = [num_wires - num_fourier, wire])
+        qre.CNOT(wires = [num_wires - num_fourier, wire])
 
-    re.ResourceQFT(num_wires)
+    qre.QFT(num_wires)
     return qml.state()
 
 def fourier_loader_resource(state_vector, error=(1e-3, 1e-3), num_wires=None, max_wires=None, max_splits=0, verbose=False):
@@ -67,7 +68,7 @@ def fourier_loader_resource(state_vector, error=(1e-3, 1e-3), num_wires=None, ma
         "positive_and_real": np.all(np.isreal(truncated_state)) and np.all(truncated_state >= 0.0)
     }   
 
-    res = re.estimate_resources(fsl_resource_circuit, gate_set=gate_set)(
+    res = qre.estimate(fsl_resource_circuit, gate_set=gate_set)(
         truncated_state, num_fourier, num_wires, aux_info
     )
 
@@ -77,7 +78,7 @@ def fourier_loader_resource(state_vector, error=(1e-3, 1e-3), num_wires=None, ma
             f"Resources: " + str(res)
         )
 
-    return res.clean_gate_counts
+    return res.gate_counts
 
 
     # res_wires = qml.registers({"work_wires": 1, "prec_wires": 20, "phase_gradient_wires":20, "state_wires": num_wires})

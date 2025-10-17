@@ -1,8 +1,8 @@
 import math
 import numpy as np
-import pennylane.labs.resource_estimation as re
+import pennylane.estimator as qre
 
-from pennylane.labs.resource_estimation.resource_operator import (
+from pennylane.estimator.resource_operator import (
     CompressedResourceOp,
     GateCount,
     ResourceOperator,
@@ -27,7 +27,7 @@ def qrom_block_encoding_resource(state_vector, error=(1e-3, 0.0), num_wires=None
     gate_set = {"Hadamard", "S", "T", "CNOT", "GlobalPhase"}
     num_work_wires=max(0, max_wires - num_wires - num_prec_wires)
 
-    res = re.estimate_resources(ResourceQROMBlockEncoding, gate_set=gate_set, tight_budget=True, work_wires=num_work_wires)(
+    res = qre.estimate(ResourceQROMBlockEncoding, gate_set=gate_set, tight_wires_budget=False, zeroed_wires=num_work_wires)(
         num_state_qubits=num_wires,
         num_precision_wires=num_prec_wires,
         num_work_wires=num_work_wires,
@@ -41,10 +41,10 @@ def qrom_block_encoding_resource(state_vector, error=(1e-3, 0.0), num_wires=None
         )
 
 
-    return res.clean_gate_counts
+    return res.gate_counts
 
 
-class ResourceQROMBlockEncoding(re.ResourceOperator):
+class ResourceQROMBlockEncoding(ResourceOperator):
     r"""Resource class for the QROMStatePreparation template.
 
     This operation implements the state preparation method described
@@ -61,7 +61,7 @@ class ResourceQROMBlockEncoding(re.ResourceOperator):
         in `arXiv:0208112 <https://arxiv.org/abs/quant-ph/0208112>`_.
     """
 
-    resource_keys = {"num_state_qubits", "precision", "positive_and_real"}
+    resource_keys = {"num_state_qubits", "num_precision_wires", "positive_and_real", "num_work_wires"}
 
     def __init__(self, num_state_qubits, num_precision_wires=None, positive_and_real=False, num_work_wires=None, wires=None):
         # Overriding the default init method to allow for CompactState as an input.
@@ -72,45 +72,44 @@ class ResourceQROMBlockEncoding(re.ResourceOperator):
         super().__init__(wires=wires)
 
     @classmethod
-    def default_resource_decomp(
+    def resource_decomp(
         cls,
         num_state_qubits,
         num_precision_wires,
         positive_and_real,
         num_work_wires,
-        **kwargs,
     ):
         r"""Returns a dictionary representing the resources of the operator. The
         keys are the operators and the associated values are the counts."""
         gate_counts = []
-        gate_counts.append(re.AllocWires(num_precision_wires))
+        gate_counts.append(qre.Allocate(num_precision_wires))
 
         j = num_state_qubits
         num_bitstrings = 2 ** j
         num_bit_flips = max(2 ** (j - 1), 1)
 
         gate_counts.append(
-            re.GateCount(
+            GateCount(
                 ResourceQROM.resource_rep(
                     num_bitstrings,
                     num_precision_wires,
                     num_bit_flips,
-                    select_swap_depth=num_work_wires,
+                    select_swap_depth=num_work_wires,  ## @KetpuntoG double check this
                     clean=False,
                 )
             )
         )
 
         gate_counts.append(
-            re.GateCount(
-                re.ResourceAdjoint.resource_rep(
-                    re.resource_rep(
+            GateCount(
+                qre.Adjoint.resource_rep(
+                    resource_rep(
                         ResourceQROM,
                         {
                             "num_bitstrings": num_bitstrings,
                             "num_bit_flips": num_bit_flips,
                             "size_bitstring": num_precision_wires,
-                            "select_swap_depth": num_work_wires,
+                            "select_swap_depth": num_work_wires,  ## @KetpuntoG double check this
                             "clean": False,
                         },
                     ),
@@ -119,8 +118,8 @@ class ResourceQROMBlockEncoding(re.ResourceOperator):
         )
 
 
-        t = re.ResourceT.resource_rep()
-        h = re.ResourceHadamard.resource_rep()
+        t = qre.T.resource_rep()
+        h = qre.Hadamard.resource_rep()
 
         # SemiAdder T-cost estimation.
         # Deduce based in image 1 and non-simetrics cnots: https://arxiv.org/pdf/1709.06648
@@ -135,12 +134,12 @@ class ResourceQROMBlockEncoding(re.ResourceOperator):
 
         if not positive_and_real:
             gate_counts.append(
-                re.GateCount(
+                GateCount(
                     ResourceQROM.resource_rep(
                         num_bitstrings,
                         num_precision_wires,
                         num_bit_flips,
-                        select_swap_depth=num_work_wires,
+                        select_swap_depth=num_work_wires,  ## @KetpuntoG double check this
                         clean=False,
                     )
                 )
@@ -155,15 +154,15 @@ class ResourceQROMBlockEncoding(re.ResourceOperator):
             gate_counts.append(GateCount(h, 2))
 
             gate_counts.append(
-                re.GateCount(
-                    re.ResourceAdjoint.resource_rep(
-                        re.resource_rep(
+                GateCount(
+                    qre.Adjoint.resource_rep(
+                        resource_rep(
                             ResourceQROM,
                             {
                                 "num_bitstrings": num_bitstrings,
                                 "num_bit_flips": num_bit_flips,
                                 "size_bitstring": num_precision_wires,
-                                "select_swap_depth": num_work_wires,
+                                "select_swap_depth": num_work_wires,  ## @KetpuntoG double check this
                                 "clean": False,
                             },
                         ),
@@ -171,7 +170,7 @@ class ResourceQROMBlockEncoding(re.ResourceOperator):
                 )
             )
 
-        gate_counts.append(re.FreeWires(num_precision_wires))
+        gate_counts.append(qre.Deallocate(num_precision_wires))
         return gate_counts
 
     @property
@@ -193,4 +192,4 @@ class ResourceQROMBlockEncoding(re.ResourceOperator):
             "positive_and_real": positive_and_real,
             "num_work_wires": num_work_wires,
         }
-        return re.CompressedResourceOp(cls, params)
+        return CompressedResourceOp(cls, num_wires=num_state_qubits, params=params)

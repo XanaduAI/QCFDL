@@ -2,35 +2,46 @@
 
 import numpy as np
 import pennylane as qml
-import pennylane.labs.resource_estimation as re
+import pennylane.estimator as qre
 
 from pennylane.ops.qubit.matrix_ops import _walsh_hadamard_transform
 
 
-class ResourceWalshBlockEncoding(re.ResourceOperator):
+class ResourceWalshBlockEncoding(qre.ResourceOperator):
     r"""Resource class for the ResourceWalshBlockEncoding template."""
 
-    resource_keys = {"walsh_dim", "per_eps_error"}
+    resource_keys = {"walsh_dim", "num_wires", "per_eps_error"}
 
-    def __init__(self, walsh_dim, per_eps_error=1e-3, wires=None):
+    def __init__(self, walsh_dim, num_wires=None, per_eps_error=1e-3, wires=None):
         self.walsh_dim = walsh_dim
         self.per_eps_error = per_eps_error
+        
+        if wires is None:
+            if num_wires is None:
+                raise(ValueError, "Must provide one of ``wires`` or ``num_wires``")
+            self.num_wires = num_wires
+        
+        elif num_wires is not None and num_wires != len(wires):
+            raise(ValueError, f"Expected {num_wires} wires, got {wires}")
+
+        else:
+            self.num_wires = len(wires)
         super().__init__(wires=wires)
 
     @classmethod
-    def default_resource_decomp(cls, walsh_dim, per_eps_error, **kwargs):
+    def resource_decomp(cls, walsh_dim, per_eps_error, num_wires):
         r"""Returns a dictionary representing the resources of the operator.
         The keys are the operators and the associated values are the counts."""
 
         gate_lst = []
-        gate_lst.append(re.GateCount(re.ResourceCNOT.resource_rep(), 4 * walsh_dim))
-        gate_lst.append(re.GateCount(re.ResourceHadamard.resource_rep(), 2))
-        gate_lst.append(re.GateCount(re.ResourceX.resource_rep(), 2))
-        gate_lst.append(re.GateCount(re.ResourceZ.resource_rep(), 1))
-        gate_lst.append(re.GateCount(re.ResourceS.resource_rep(), 2))
+        gate_lst.append(qre.GateCount(qre.CNOT.resource_rep(), 4 * walsh_dim))
+        gate_lst.append(qre.GateCount(qre.Hadamard.resource_rep(), 2))
+        gate_lst.append(qre.GateCount(qre.X.resource_rep(), 2))
+        gate_lst.append(qre.GateCount(qre.Z.resource_rep(), 1))
+        gate_lst.append(qre.GateCount(qre.S.resource_rep(), 2))
 
-        crz = re.resource_rep(re.ResourceCRZ, {"eps": per_eps_error})
-        gate_lst.append(re.GateCount(crz, 2*walsh_dim))
+        crz = qre.resource_rep(qre.CRZ, {"precision": per_eps_error})
+        gate_lst.append(qre.GateCount(crz, 2*walsh_dim))
         return gate_lst
 
     @property
@@ -39,16 +50,18 @@ class ResourceWalshBlockEncoding(re.ResourceOperator):
         return {
             "walsh_dim": self.walsh_dim,
             "per_eps_error": self.per_eps_error,
+            "num_wires": self.num_wires,
         }
 
     @classmethod
-    def resource_rep(cls, walsh_dim, per_eps_error):
+    def resource_rep(cls, walsh_dim, per_eps_error, num_wires):
         r"""Returns a compressed representation needed to compute a resource estimation."""
         params = {
             "walsh_dim": walsh_dim,
             "per_eps_error": per_eps_error,
+            "num_wires": num_wires,
         }
-        return re.CompressedResourceOp(cls, params)
+        return qre.CompressedResourceOp(cls, num_wires=num_wires, params=params)
 
 
 def walsh_block_encoding_resource(state_vector, error=(1e-3, 1e-3), num_wires=None, max_wires=None, max_splits=0, verbose=False):
@@ -80,8 +93,10 @@ def walsh_block_encoding_resource(state_vector, error=(1e-3, 1e-3), num_wires=No
     gate_set = {"Hadamard", "S", "T", "CNOT", "GlobalPhase"}
     per_eps_error = prec_error / np.sqrt(walsh_dim)
 
-    res = re.estimate_resources(ResourceWalshBlockEncoding, gate_set=gate_set)(
-        walsh_dim=walsh_dim, per_eps_error=per_eps_error
+    res = qre.estimate(ResourceWalshBlockEncoding, gate_set=gate_set)(
+        walsh_dim=int(walsh_dim),  # convert numpy.int to int
+        per_eps_error=float(per_eps_error),  # convert numpy.float to float
+        num_wires=num_wires,  ## @KetpuntoG double check this is correct number of wires
     )
 
     if verbose:
@@ -90,4 +105,4 @@ def walsh_block_encoding_resource(state_vector, error=(1e-3, 1e-3), num_wires=No
             f"Resources: " + str(res)
         )
 
-    return res.clean_gate_counts
+    return res.gate_counts

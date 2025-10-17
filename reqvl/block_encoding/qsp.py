@@ -2,27 +2,28 @@
 
 import numpy as np
 import pennylane as qml
-import pennylane.labs.resource_estimation as re
+import pennylane.estimator as qre
 
 
-class ResourceQSPBlockEncoding(re.ResourceOperator):
+class ResourceQSPBlockEncoding(qre.ResourceOperator):
     r"""Resource class for the ResourceQSPBlockEncoding template."""
 
-    resource_keys = {"poly_deg", "wires"} ###
+    resource_keys = {"poly_deg", "num_wires"} ###
 
-    def __init__(self, poly_deg, wires):
+    def __init__(self, poly_deg, num_wires, wires=None):
+        self.num_wires = num_wires
         self.poly_deg = poly_deg
         super().__init__(wires=wires)
 
     @classmethod
-    def default_resource_decomp(cls, poly_deg, wires):
+    def resource_decomp(cls, poly_deg, num_wires):
         r"""Returns a dictionary representing the resources of the operator.
         The keys are the operators and the associated values are the counts."""
 
         gate_lst = []
 
-        cry = re.resource_rep(re.ResourceCRY)
-        gate_lst.append(re.GateCount(cry, wires * poly_deg))
+        cry = qre.resource_rep(qre.CRY)
+        gate_lst.append(qre.GateCount(cry, num_wires * poly_deg))
 
         return gate_lst
 
@@ -31,17 +32,17 @@ class ResourceQSPBlockEncoding(re.ResourceOperator):
         r"""Returns a dictionary containing the minimal information needed to compute the resources."""
         return {
             "poly_deg": self.poly_deg,
-            "wires": self.wires,
+            "num_wires": self.num_wires,
         }
 
     @classmethod
-    def resource_rep(cls, poly_deg, wires):
+    def resource_rep(cls, poly_deg, num_wires):
         r"""Returns a compressed representation needed to compute a resource estimation."""
         params = {
             "poly_deg": poly_deg,
-            "wires": wires,
+            "num_wires": num_wires,
         }
-        return re.CompressedResourceOp(cls, params)
+        return qre.CompressedResourceOp(cls, num_wires, params)
 
 
 def qsp_block_encoding_resource(state_vector, error=(1e-3, 1e-3), num_wires=None, max_wires=None, max_splits=0, verbose=False):
@@ -67,8 +68,8 @@ def qsp_block_encoding_resource(state_vector, error=(1e-3, 1e-3), num_wires=None
     gate_set = {"Hadamard", "S", "T", "CNOT", "GlobalPhase"}
 
 
-    res = re.estimate_resources(ResourceQSPBlockEncoding, gate_set=gate_set)(
-        poly_deg=int(poly_deg), wires=num_wires
+    res = qre.estimate(ResourceQSPBlockEncoding, gate_set=gate_set)(
+        poly_deg=int(poly_deg), num_wires=num_wires
     )
 
     if verbose:
@@ -77,4 +78,4 @@ def qsp_block_encoding_resource(state_vector, error=(1e-3, 1e-3), num_wires=None
             f"Resources: " + str(res)
         )
 
-    return res.clean_gate_counts
+    return res.gate_counts

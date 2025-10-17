@@ -1,10 +1,10 @@
 ### Mottonen Block Encoding
 
 import numpy as np
-import pennylane.labs.resource_estimation as re
+import pennylane.estimator as qre
 
 
-class ResourceMottonenBlockEncoding(re.ResourceOperator):
+class ResourceMottonenBlockEncoding(qre.ResourceOperator):
     r"""Resource class for the ResourceMottonenBlockEncoding template."""
 
     resource_keys = {"num_ctrls", "per_eps_error"}
@@ -15,18 +15,18 @@ class ResourceMottonenBlockEncoding(re.ResourceOperator):
         super().__init__(wires=wires)
 
     @classmethod
-    def default_resource_decomp(cls, num_ctrls, per_eps_error, **kwargs):
+    def resource_decomp(cls, num_ctrls, per_eps_error, **kwargs):
         r"""Returns a dictionary representing the resources of the operator. The
         keys are the operators and the associated values are the counts."""
 
         n = num_ctrls
         n_2 = 2 ** n
 
-        ry = re.resource_rep(re.ResourceRY, {"eps": per_eps_error})
-        gate_lst = [re.GateCount(ry, n_2)]
+        ry = qre.resource_rep(qre.RY, {"precision": per_eps_error})
+        gate_lst = [qre.GateCount(ry, n_2)]
 
-        cnot = re.resource_rep(re.ResourceCNOT)
-        gate_lst.append(re.GateCount(cnot, n_2))
+        cnot = qre.resource_rep(qre.CNOT)
+        gate_lst.append(qre.GateCount(cnot, n_2))
 
         return gate_lst
 
@@ -41,11 +41,12 @@ class ResourceMottonenBlockEncoding(re.ResourceOperator):
     @classmethod
     def resource_rep(cls, num_ctrls, per_eps_error):
         r"""Returns a compressed representation needed to compute a resource estimation."""
+        num_wires = num_ctrls  ## @KetpuntoG double check this is correct
         params = {
             "num_ctrls": num_ctrls,
             "per_eps_error": per_eps_error,
         }
-        return re.CompressedResourceOp(cls, params)
+        return qre.CompressedResourceOp(cls, num_wires, params)
     
 
 def mottonen_block_encoding_resource(state_vector, error=(1e-3, 0.0), num_wires=None, max_wires=None, max_splits=0, verbose=False):
@@ -59,7 +60,7 @@ def mottonen_block_encoding_resource(state_vector, error=(1e-3, 0.0), num_wires=
 
     num_ctrls = num_wires
 
-    res = re.estimate_resources(ResourceMottonenBlockEncoding)(num_ctrls, per_eps_error)
+    res = qre.estimate(ResourceMottonenBlockEncoding)(num_ctrls, per_eps_error)
 
     if verbose:
         print(
@@ -67,4 +68,4 @@ def mottonen_block_encoding_resource(state_vector, error=(1e-3, 0.0), num_wires=
             f"Resources: " + str(res)
         )
 
-    return res.clean_gate_counts
+    return res.gate_counts

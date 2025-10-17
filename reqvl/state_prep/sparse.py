@@ -1,11 +1,11 @@
 from functools import reduce
 
 import numpy as np
-import pennylane.labs.resource_estimation as re
+import pennylane.estimator as qre
 
 from .qrom import ResourceQROMStatePreparation
 
-class ResourceSumOfSlatersStatePrep(re.ResourceOperator):
+class ResourceSumOfSlatersStatePrep(qre.ResourceOperator):
     r"""Resource class for preparing states using the Sum of Slaters method"""
 
     resource_keys = {"num_wires", "num_slaters"}
@@ -24,8 +24,9 @@ class ResourceSumOfSlatersStatePrep(re.ResourceOperator):
 
     @classmethod
     def resource_rep(cls, num_wires, num_slaters):
-        return re.CompressedResourceOp(
+        return qre.CompressedResourceOp(
             cls,
+            num_wires,
             {
                 "num_wires": num_wires,
                 "num_slaters": num_slaters,
@@ -41,15 +42,15 @@ class ResourceSumOfSlatersStatePrep(re.ResourceOperator):
         return np.ceil(5 * np.log2(D) - 3)
 
     @classmethod
-    def default_resource_decomp(cls, num_wires, num_slaters, **kwargs):
-        toffoli = re.ResourceToffoli.resource_rep()
+    def default_resource_decomp(cls, num_wires, num_slaters):
+        toffoli = qre.Toffoli.resource_rep()
         aux_wires = cls.sos_qubit_cost(num_slaters)
         num_toffolis = cls.sos_toffoli_cost(num_slaters)
 
         gate_lst = [
-            re.AllocWires(aux_wires),
-            re.GateCount(toffoli, num_toffolis),
-            re.FreeWires(aux_wires),
+            qre.Allocate(aux_wires),
+            qre.GateCount(toffoli, num_toffolis),
+            qre.Deallocate(aux_wires),
         ]
         return gate_lst
 
@@ -89,9 +90,9 @@ def sos_resource(state_vector, error=(1e-3, 1e-3), num_wires=None, max_wires=Non
     num_work_wires = max(0, max_wires - num_wires - num_prec_wires)
 
 
-    res = re.estimate_resources(ResourceQROMStatePreparation, gate_set=gate_set, tight_budget=True, work_wires=num_work_wires)(
-        num_state_qubits=int(sparse_index),
-        num_precision_wires=num_prec_wires,
+    res = qre.estimate(ResourceQROMStatePreparation, gate_set=gate_set, tight_wires_budget=False, zeroed_wires=num_work_wires)(
+        num_state_qubits=int(sparse_index),  ## @KetpuntoG had to change tight_wires_budget to False because more qubits
+        num_precision_wires=num_prec_wires,  ## were being requested than provided by `num_work_wires`
         positive_and_real=np.all(np.isreal(wf_creal)) and np.all(wf_creal >= 0.0),
         num_work_wires=num_work_wires
     )
@@ -102,7 +103,7 @@ def sos_resource(state_vector, error=(1e-3, 1e-3), num_wires=None, max_wires=Non
             f"Resources: " + str(res)
         )
 
-    return res.clean_gate_counts
+    return res.gate_counts
 
     # resources = re.estimate_resources(re.ResourceSumOfSlatersStatePrep)(
     #     num_wires, num_slaters=sparse_index
