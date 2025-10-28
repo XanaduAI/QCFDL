@@ -1,6 +1,6 @@
 # Quantum compilation framework for data loading (QCFDL)
 
-RE-QVL is a lightweight toolkit for estimating quantum resources required to load classical vectors into quantum states. It evaluates multiple algorithms for two common tasks:
+QCFDL is a lightweight toolkit for estimating quantum resources required to load classical vectors into quantum states. It evaluates multiple algorithms for two common tasks:
 
 - State preparation of a target amplitude vector
 - Block-encoding approximations of a target vector
