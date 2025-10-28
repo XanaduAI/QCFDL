@@ -104,16 +104,3 @@ def sos_resource(state_vector, error=(1e-3, 1e-3), num_wires=None, max_wires=Non
         )
 
     return res.gate_counts
-
-    # resources = re.estimate_resources(re.ResourceSumOfSlatersStatePrep)(
-    #     num_wires, num_slaters=sparse_index
-    # )
-    # flag, error = eval_approx_vec(truncated_state, state_vector)
-
-    # print(
-    #     f"Sparse index: 2 ** {sparse_index} \t | L2 Error: {np.round(error, 5)}\t"
-    #     f" | Resources: " + str(resources).replace('\n', '\t'))
-
-    # if flag:
-    #     return error
-

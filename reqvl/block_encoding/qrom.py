@@ -29,7 +29,7 @@ def qrom_block_encoding_resource(state_vector, error=(1e-3, 0.0), num_wires=None
 
     res = qre.estimate(ResourceQROMBlockEncoding, gate_set=gate_set, tight_wires_budget=False, zeroed_wires=num_work_wires)(
         num_state_qubits=num_wires,         ## @KetpuntoG had to change tight_wires_budget to False because more qubits
-        num_precision_wires=num_prec_wires, ## were being requested than provided by `num_work_wires`
+        num_precision_wires=num_prec_wires,
         num_work_wires=num_work_wires,
         positive_and_real=np.all(np.isreal(wf_creal)) and np.all(wf_creal >= 0.0)
     )

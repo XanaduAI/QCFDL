@@ -1,6 +1,3 @@
-from collections import defaultdict, Counter
-from functools import reduce
-
 import math
 import numpy as np
 import pennylane as qml
@@ -20,7 +17,7 @@ def qrom_prep_resource(state_vector, error=(1e-3, 0.0), num_wires=None, max_wire
     """Obtain L2-error and resources for QROMStatePreparation template"""
 
     prec_error, _ = error
-    control_wires = list(range(max_splits))
+    __ = list(range(max_splits))
 
     if num_wires is None:
         num_wires = int(np.ceil(np.log2(state_vector.shape[0])))

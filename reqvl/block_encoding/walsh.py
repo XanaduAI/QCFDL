@@ -18,11 +18,11 @@ class ResourceWalshBlockEncoding(qre.ResourceOperator):
         
         if wires is None:
             if num_wires is None:
-                raise(ValueError, "Must provide one of ``wires`` or ``num_wires``")
+                raise ValueError("Must provide one of ``wires`` or ``num_wires``")
             self.num_wires = num_wires
         
         elif num_wires is not None and num_wires != len(wires):
-            raise(ValueError, f"Expected {num_wires} wires, got {wires}")
+            raise ValueError(f"Expected {num_wires} wires, got {wires}")
 
         else:
             self.num_wires = len(wires)
@@ -83,12 +83,14 @@ def walsh_block_encoding_resource(state_vector, error=(1e-3, 1e-3), num_wires=No
         simplified_state[:walsh_dim] = 0.0
         inverse_walsh_state = _walsh_hadamard_transform(simplified_state) / max_walsh_dim
         error = np.max(np.abs(inverse_walsh_state - target_vector))
-        if error <= approx_error:
+
+        if error <= approx_error: 
             break
 
 
     truncated_state = simplified_state[:walsh_dim]
-    truncated_state /= np.linalg.norm(truncated_state)
+    if not np.allclose(truncated_state, 0.0):
+        truncated_state /= np.linalg.norm(truncated_state)
 
     gate_set = {"Hadamard", "S", "T", "CNOT", "GlobalPhase"}
     per_eps_error = prec_error / np.sqrt(walsh_dim)
