@@ -1,6 +1,6 @@
-import reqvl.main
-import reqvl.state_prep
-import reqvl.block_encoding
+import qcfdl.main
+import qcfdl.state_prep
+import qcfdl.block_encoding
 
 __all__ = [
     "main",

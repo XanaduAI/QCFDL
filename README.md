@@ -33,7 +33,7 @@ pip install pennylane
 
 ```python
 import numpy as np
-from reqvl.main import compute_resources
+from qcfdl.main import compute_resources
 
 # Create and normalize a target amplitude vector (length must be a power of 2)
 state = np.random.normal(size=1024)
@@ -52,17 +52,12 @@ results = compute_resources(
 # `results` is a list of gate count objects, one per method evaluated
 ```
 
-You can also run the module directly to see an example for block-encoding:
-
-```bash
-python -m reqvl.main
-```
 
 ---
 
 ## API
 
-### `reqvl.main.compute_resources`
+### `qcfdl.main.compute_resources`
 
 - **amplitudes** (`np.ndarray`): Target vector to load/approximate.
 - **error** (`float | tuple[float, float]`): If a float is provided, it is split evenly into `(precision_error, approximation_error)`. Some methods primarily use one of these.
@@ -81,7 +76,7 @@ Behavioral notes:
 
 ## Supported methods
 
-### State preparation (`reqvl/state_prep`)
+### State preparation (`qcfdl/state_prep`)
 
 - **Fourier Series Loader (FSL)** (`fsl.py`): Fourier-based synthesis of amplitudes.
 - **Matrix Product State (MPS)** (`mps.py`): Approximates the target using an MPS with adaptive bond dimension chosen to meet the approximation error; resources are derived from `qml.MPSPrep`.
@@ -92,13 +87,13 @@ Behavioral notes:
 Imported as:
 
 ```python
-from reqvl.state_prep import (
+from qcfdl.state_prep import (
     fourier_loader_resource, mps_resource, sos_resource,
     mottonen_resource, qrom_prep_resource,
 )
 ```
 
-### Block-encoding (`reqvl/block_encoding`)
+### Block-encoding (`qcfdl/block_encoding`)
 
 - **QSP Block Encoding** (`qsp.py`): Chebyshev/QSP-based approximation; finds a polynomial degree meeting the approximation error and estimates controlled rotations.
 - **Walsh Block Encoding** (`walsh.py`): Approximates in the Walsh-Hadamard basis and estimates controlled-phase resources.
@@ -108,7 +103,7 @@ from reqvl.state_prep import (
 Imported as:
 
 ```python
-from reqvl.block_encoding import (
+from qcfdl.block_encoding import (
     qsp_block_encoding_resource, walsh_block_encoding_resource,
     mottonen_block_encoding_resource, qrom_block_encoding_resource,
 )

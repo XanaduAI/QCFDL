@@ -2,7 +2,7 @@ import numpy as np
 from pennylane import math as pmath
 import pennylane.estimator as qre
 
-from state_prep import (
+from qcfdl.state_prep import (
     fourier_loader_resource,
     mps_resource,
     sos_resource,
@@ -10,7 +10,7 @@ from state_prep import (
     qrom_prep_resource
 )
 
-from block_encoding import (
+from qcfdl.block_encoding import (
     qsp_block_encoding_resource,
     walsh_block_encoding_resource,
     mottonen_block_encoding_resource,
