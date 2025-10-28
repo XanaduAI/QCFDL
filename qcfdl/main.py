@@ -137,7 +137,9 @@ if __name__ == "__main__":
     state_vector = np.random.normal(loc=0, scale=1, size=1024)
     state_vector = state_vector / np.linalg.norm(state_vector)
     
-    compute_resources(state_vector, max_wires=12, verbose=True, prob_type="block_encoding")
+    #compute_resources(state_vector, max_wires=12, verbose=True, prob_type="block_encoding")
+    compute_resources(state_vector, max_wires=50, verbose=True, prob_type="state_prep")
+
 
     #min_methods, min_errors = load_state_vector_resources(state_vector, max_splits=3, max_num_wires=2, opt_param="t_gates")
     #print(min_methods, min_errors)

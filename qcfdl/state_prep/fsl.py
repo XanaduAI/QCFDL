@@ -21,7 +21,7 @@ def fsl_resource_circuit(fourier_coeffs, num_fourier, num_wires, aux_info):
     else:
         num_rotations = max(len(fourier_coeffs) - 1, 1)
         ResourceMottonen(
-            num_wires=num_wires,  ## @KetpuntoG double check if this value is correct here
+            num_wires=int(np.ceil(np.log2(len(fourier_coeffs)))),
             num_rotations=num_rotations,
             per_eps_error=aux_info["prec_error"] / np.sqrt(num_rotations)
         )

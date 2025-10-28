@@ -34,7 +34,7 @@ class ResourceWalshBlockEncoding(qre.ResourceOperator):
         The keys are the operators and the associated values are the counts."""
 
         gate_lst = []
-        gate_lst.append(qre.GateCount(qre.CNOT.resource_rep(), 4 * walsh_dim))
+        gate_lst.append(qre.GateCount(qre.CNOT.resource_rep(), 2 * num_wires // 2 * walsh_dim))
         gate_lst.append(qre.GateCount(qre.Hadamard.resource_rep(), 2))
         gate_lst.append(qre.GateCount(qre.X.resource_rep(), 2))
         gate_lst.append(qre.GateCount(qre.Z.resource_rep(), 1))
@@ -98,7 +98,7 @@ def walsh_block_encoding_resource(state_vector, error=(1e-3, 1e-3), num_wires=No
     res = qre.estimate(ResourceWalshBlockEncoding, gate_set=gate_set)(
         walsh_dim=int(walsh_dim),  # convert numpy.int to int
         per_eps_error=float(per_eps_error),  # convert numpy.float to float
-        num_wires=num_wires,  ## @KetpuntoG double check this is correct number of wires
+        num_wires=num_wires,
     )
 
     if verbose:

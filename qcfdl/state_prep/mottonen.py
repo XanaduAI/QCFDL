@@ -83,9 +83,9 @@ def mottonen_resource(state_vector, error=(1e-3, 0.0), num_wires=None, max_wires
     control_wires = list(range(max_splits))
 
     num_rotations = max(len(state_vector) - 1, 1)
-    per_eps_error = prec_error / np.sqrt(num_rotations) # TODO: check this
+    per_eps_error = prec_error / np.sqrt(num_rotations)
 
-    num_op_wires = int(np.log2(len(state_vector)))  ## @KetpuntoG double check this is correct num wires
+    num_op_wires = int(np.log2(len(state_vector)))
     res = qre.estimate(ResourceMottonen)(num_rotations=num_rotations, per_eps_error=per_eps_error, num_wires=num_op_wires)
 
     if verbose:

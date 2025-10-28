@@ -28,7 +28,7 @@ def qrom_block_encoding_resource(state_vector, error=(1e-3, 0.0), num_wires=None
     num_work_wires=max(0, max_wires - num_wires - num_prec_wires)
 
     res = qre.estimate(ResourceQROMBlockEncoding, gate_set=gate_set, tight_wires_budget=False, zeroed_wires=num_work_wires)(
-        num_state_qubits=num_wires,         ## @KetpuntoG had to change tight_wires_budget to False because more qubits
+        num_state_qubits=num_wires,
         num_precision_wires=num_prec_wires,
         num_work_wires=num_work_wires,
         positive_and_real=np.all(np.isreal(wf_creal)) and np.all(wf_creal >= 0.0)
@@ -94,7 +94,7 @@ class ResourceQROMBlockEncoding(ResourceOperator):
                     num_bitstrings,
                     num_precision_wires,
                     num_bit_flips,
-                    select_swap_depth=num_work_wires,  ## @KetpuntoG double check this
+                    select_swap_depth=num_work_wires // num_precision_wires+1,
                     clean=False,
                 )
             )
@@ -109,7 +109,7 @@ class ResourceQROMBlockEncoding(ResourceOperator):
                             "num_bitstrings": num_bitstrings,
                             "num_bit_flips": num_bit_flips,
                             "size_bitstring": num_precision_wires,
-                            "select_swap_depth": num_work_wires,  ## @KetpuntoG double check this
+                            "select_swap_depth": num_work_wires // num_precision_wires+1,
                             "clean": False,
                         },
                     ),
@@ -139,7 +139,7 @@ class ResourceQROMBlockEncoding(ResourceOperator):
                         num_bitstrings,
                         num_precision_wires,
                         num_bit_flips,
-                        select_swap_depth=num_work_wires,  ## @KetpuntoG double check this
+                        select_swap_depth=num_work_wires // num_precision_wires+1,
                         clean=False,
                     )
                 )
@@ -162,7 +162,7 @@ class ResourceQROMBlockEncoding(ResourceOperator):
                                 "num_bitstrings": num_bitstrings,
                                 "num_bit_flips": num_bit_flips,
                                 "size_bitstring": num_precision_wires,
-                                "select_swap_depth": num_work_wires,  ## @KetpuntoG double check this
+                                "select_swap_depth": num_work_wires // num_precision_wires+1,
                                 "clean": False,
                             },
                         ),

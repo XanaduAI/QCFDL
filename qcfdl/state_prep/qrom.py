@@ -30,8 +30,8 @@ def qrom_prep_resource(state_vector, error=(1e-3, 0.0), num_wires=None, max_wire
     num_work_wires=max(0, max_wires - num_wires - num_prec_wires)
 
     res = qre.estimate(ResourceQROMStatePreparation, gate_set=gate_set, tight_wires_budget=False, zeroed_wires=num_work_wires)(
-        num_state_qubits=num_wires,  ## @KetpuntoG had to change tight_wires_budget to False because more qubits
-        num_precision_wires=num_prec_wires, ## were being requested than provided by `num_work_wires`
+        num_state_qubits=num_wires,
+        num_precision_wires=num_prec_wires,
         num_work_wires=num_work_wires,
         positive_and_real=np.all(np.isreal(wf_creal)) and np.all(wf_creal >= 0.0)
     )
@@ -96,9 +96,9 @@ class ResourceQROMStatePreparation(ResourceOperator):
                         num_bitstrings,
                         num_precision_wires,
                         num_bit_flips,
-                        select_swap_depth=num_work_wires,  ## @KetpuntoG double check this
-                        clean=False,                       ## num_work_wires = 0 --> sel_swap_depth = 1
-                    )                                      ## num_work_wires = num_precision_wires --> sel_swap_depth = 2
+                        select_swap_depth=num_work_wires // num_precision_wires + 1,
+                        clean=False,
+                    )
                 )
             )
 
@@ -111,7 +111,7 @@ class ResourceQROMStatePreparation(ResourceOperator):
                                 "num_bitstrings": num_bitstrings,
                                 "num_bit_flips": num_bit_flips,
                                 "size_bitstring": num_precision_wires,
-                                "select_swap_depth": num_work_wires,  ## @KetpuntoG double check this
+                                "select_swap_depth": num_work_wires // num_precision_wires + 1,
                                 "clean": False,
                             },
                         ),
@@ -141,7 +141,7 @@ class ResourceQROMStatePreparation(ResourceOperator):
                         2**num_state_qubits,
                         num_precision_wires,
                         2 ** (num_state_qubits - 1),
-                        select_swap_depth=num_work_wires,  ## @KetpuntoG double check this
+                        select_swap_depth=num_work_wires // num_precision_wires + 1,
                         clean=False,
                     )
                 )
@@ -164,7 +164,7 @@ class ResourceQROMStatePreparation(ResourceOperator):
                                 "num_bitstrings": num_bitstrings,
                                 "num_bit_flips": num_bit_flips,
                                 "size_bitstring": num_precision_wires,
-                                "select_swap_depth": num_work_wires,  ## @KetpuntoG double check this
+                                "select_swap_depth": num_work_wires // num_precision_wires + 1,
                                 "clean": False,
                             },
                         ),
@@ -378,9 +378,8 @@ class ResourceQROM(ResourceOperator):
 
         return gate_cost
 
-    @classmethod
     def single_controlled_res_decomp(
-        cls,
+        self,
         num_bitstrings,
         size_bitstring,
         num_bit_flips,
@@ -389,14 +388,14 @@ class ResourceQROM(ResourceOperator):
     ):
         r"""The resource decomposition for QROM controlled on a single wire."""
         W_opt = select_swap_depth or ResourceQROM._t_optimized_select_swap_width(
-            num_bitstrings, size_bitstring, num_work_wires,  ## @KetpuntoG not sure where num_work_wires is defined?
-        )                                                    ## might be a bug from before? 
+            num_bitstrings, size_bitstring, self.wires,
+        )
         L_opt = math.ceil(num_bitstrings / W_opt)
         l = math.ceil(math.log2(L_opt))
 
         gate_cost = []
         gate_cost.append(
-            qre.Deallocate((W_opt - 1) * size_bitstring + l)  ## @KetpuntoG I think this should be an allocate?
+            qre.Allocate((W_opt - 1) * size_bitstring + l)
         )  # Swap registers + work_wires for UI trick
 
         x = resource_rep(qre.X)
@@ -569,7 +568,7 @@ class ResourceQROM(ResourceOperator):
         if num_bit_flips is None:
             num_bit_flips = num_bitstrings * size_bitstring // 2
 
-        num_wires = size_bitstring + math.ceil(math.log2(num_bitstrings))  ## @KetpuntoG I took this from init
+        num_wires = size_bitstring + math.ceil(math.log2(num_bitstrings))
         params = {
             "num_bitstrings": num_bitstrings,
             "num_bit_flips": num_bit_flips,

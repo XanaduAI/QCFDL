@@ -40,12 +40,11 @@ class ResourceMottonenBlockEncoding(qre.ResourceOperator):
     @classmethod
     def resource_rep(cls, num_ctrls, per_rot_error):
         r"""Returns a compressed representation needed to compute a resource estimation."""
-        num_wires = num_ctrls  ## @KetpuntoG double check this is correct
         params = {
             "num_ctrls": num_ctrls,
             "per_rot_error": per_rot_error,
         }
-        return qre.CompressedResourceOp(cls, num_wires, params)
+        return qre.CompressedResourceOp(cls, num_ctrls, params)
     
 
 def mottonen_block_encoding_resource(state_vector, error=(1e-3, 0.0), num_wires=None, max_wires=None, max_splits=0, verbose=False):
