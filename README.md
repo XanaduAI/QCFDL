@@ -44,7 +44,6 @@ results = compute_resources(
     amplitudes=state,
     error=1e-3,              # or (precision_error, approximation_error)
     max_wires=12,            # total available qubits; extra beyond log2(len(state)) are work qubits
-    max_splits=0,            # optional splitting for methods that support it
     prob_type="state_prep", # or "block_encoding"
     verbose=True             # print per-method details
 )

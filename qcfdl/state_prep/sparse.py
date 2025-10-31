@@ -5,6 +5,7 @@ import pennylane.estimator as qre
 
 from .qrom import ResourceQROMStatePreparation
 
+
 class ResourceSumOfSlatersStatePrep(qre.ResourceOperator):
     r"""Resource class for preparing states using the Sum of Slaters method"""
 
@@ -54,9 +55,11 @@ class ResourceSumOfSlatersStatePrep(qre.ResourceOperator):
         ]
         return gate_lst
 
-def sos_resource(state_vector, error=(1e-3, 1e-3), num_wires=None, max_wires=None, max_splits=0, verbose=False):
-    """Obtain L2-error and resources for SOS template"""
 
+def sos_resource(
+    state_vector, error=(1e-3, 1e-3), num_wires=None, max_wires=None, max_splits=0, verbose=False
+):
+    """Obtain L2-error and resources for SOS template"""
 
     prec_error, approx_error = error
     control_wires = list(range(max_splits))
@@ -72,29 +75,33 @@ def sos_resource(state_vector, error=(1e-3, 1e-3), num_wires=None, max_wires=Non
 
     for sparse_index in reversed(total_indices):
         truncated_state = state_vector.copy()
-        truncated_state[sorted_indices[:2 ** sparse_index]] = 0.0
+        truncated_state[sorted_indices[: 2**sparse_index]] = 0.0
 
         error = np.linalg.norm(truncated_state - state_vector, ord=2)
-        #print(error, sparse_index, approx_error, sparse_index, 2 ** sparse_index,error <= approx_error)
+        # print(error, sparse_index, approx_error, sparse_index, 2 ** sparse_index,error <= approx_error)
         if error <= approx_error:
             break
 
     if error > approx_error:
         sparse_index = total_indices[-1]
 
-    num_rotations = np.sqrt(max(2 ** sparse_index - 1, 1))
+    num_rotations = np.sqrt(max(2**sparse_index - 1, 1))
     num_prec_wires = int(np.log2(np.pi * num_rotations / prec_error))
 
     wf_creal = np.real_if_close(truncated_state, tol=1000)
     gate_set = {"Hadamard", "S", "T", "CNOT", "GlobalPhase"}
     num_work_wires = max(0, max_wires - num_wires - num_prec_wires)
 
-
-    res = qre.estimate(ResourceQROMStatePreparation, gate_set=gate_set, tight_wires_budget=False, zeroed_wires=num_work_wires)(
+    res = qre.estimate(
+        ResourceQROMStatePreparation,
+        gate_set=gate_set,
+        tight_wires_budget=False,
+        zeroed_wires=num_work_wires,
+    )(
         num_state_qubits=int(sparse_index),
         num_precision_wires=num_prec_wires,  ## were being requested than provided by `num_work_wires`
         positive_and_real=np.all(np.isreal(wf_creal)) and np.all(wf_creal >= 0.0),
-        num_work_wires=num_work_wires
+        num_work_wires=num_work_wires,
     )
 
     if verbose:

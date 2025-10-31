@@ -36,7 +36,10 @@ def mps_right_canonical(state, max_bond_dim):
 
     return mps
 
-def mps_resource(state_vector, error=(1e-3, 1e-3), num_wires=None, max_wires=None, max_splits=0, verbose=False):
+
+def mps_resource(
+    state_vector, error=(1e-3, 1e-3), num_wires=None, max_wires=None, max_splits=0, verbose=False
+):
     """Obtain L2-error and resources for MPSPrep"""
     prec_error, approx_error = error
     if num_wires is None:
@@ -49,9 +52,9 @@ def mps_resource(state_vector, error=(1e-3, 1e-3), num_wires=None, max_wires=Non
     for bond_dim in bond_dims:
         num_work_wires = int(np.ceil(np.log2(bond_dim)))
         mps = mps_right_canonical(state_vector, int(np.round(bond_dim)))
-        mps_state_vec = reduce(
-            lambda acc, x: np.tensordot(acc, x, axes=([-1], [0])), mps
-        ).reshape(-1)
+        mps_state_vec = reduce(lambda acc, x: np.tensordot(acc, x, axes=([-1], [0])), mps).reshape(
+            -1
+        )
         error = np.linalg.norm(mps_state_vec - state_vector, ord=2)
         if error <= approx_error:
             chi = int(np.round(bond_dim))

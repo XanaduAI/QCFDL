@@ -7,14 +7,14 @@ from qcfdl.state_prep import (
     mps_resource,
     sos_resource,
     mottonen_resource,
-    qrom_prep_resource
+    qrom_prep_resource,
 )
 
 from qcfdl.block_encoding import (
     qsp_block_encoding_resource,
     walsh_block_encoding_resource,
     mottonen_block_encoding_resource,
-    qrom_block_encoding_resource
+    qrom_block_encoding_resource,
 )
 
 STATE_PREP_METHODS = {
@@ -22,24 +22,25 @@ STATE_PREP_METHODS = {
     "Matrix Product State": mps_resource,
     "Sum of Slaters": sos_resource,
     "Mottonen State Prep": mottonen_resource,
-    "QROM State Prep": qrom_prep_resource
+    "QROM State Prep": qrom_prep_resource,
 }
 
 BLOCK_ENCODING_METHODS = {
     "QSP Block Encoding": qsp_block_encoding_resource,
     "Walsh Block Encoding": walsh_block_encoding_resource,
     "Mottonen Block Encoding": mottonen_block_encoding_resource,
-    "QROM Block Encoding": qrom_block_encoding_resource
+    "QROM Block Encoding": qrom_block_encoding_resource,
 }
 
+
 def compute_resources(
-        amplitudes: np.ndarray,
-        error: float | tuple[float, float]=1e-3,
-        max_wires: int = None,
-        max_splits: int=0, 
-        prob_type: str = "state_prep",
-        verbose: bool=False
-    ):
+    amplitudes: np.ndarray,
+    error: float | tuple[float, float] = 1e-3,
+    max_wires: int = None,
+    max_splits: int = 0,
+    prob_type: str = "state_prep",
+    verbose: bool = False,
+):
     """Compute the resources required to load the state vector into the quantum computer.
 
     Args:
@@ -80,12 +81,13 @@ def compute_resources(
     for name, method in candidate_methods.items():
         print(f"Method: {name} \n")
         resources_results.append(
-            method(amplitudes,
-                   error=error,
-                   num_wires=num_wires,
-                   max_wires=max_wires,
-                   max_splits=max_splits,
-                   verbose=verbose
+            method(
+                amplitudes,
+                error=error,
+                num_wires=num_wires,
+                max_wires=max_wires,
+                max_splits=max_splits,
+                verbose=verbose,
             )
         )
 
@@ -97,8 +99,9 @@ def compute_resources(
     return resources_results
 
 
-
-def load_state_vector_resources(state_vector, target_error=1e-8, max_splits=3, max_num_wires=2, opt_param="t_gates"):
+def load_state_vector_resources(
+    state_vector, target_error=1e-8, max_splits=3, max_num_wires=2, opt_param="t_gates"
+):
     """
     Load the state vector into the quantum computer with the minimum number of resources.
     """
@@ -109,12 +112,12 @@ def load_state_vector_resources(state_vector, target_error=1e-8, max_splits=3, m
         fsl_error_and_resource,
         mps_error_and_resource,
         qrom_error_and_resource,
-        sos_error_and_resource
+        sos_error_and_resource,
     ]
-    
+
     min_methods, min_errors = "", np.inf
     for split in range(max_splits):
-        state_vectors = np.array_split(state_vector, 2 ** split)
+        state_vectors = np.array_split(state_vector, 2**split)
         min_method, min_error = [], []
         for state in state_vectors:
             method_errors = [method(state, split=split) or np.inf for method in candidate_methods]
@@ -126,20 +129,19 @@ def load_state_vector_resources(state_vector, target_error=1e-8, max_splits=3, m
             min_errors = np.sum(min_error)
             min_methods = min_method
 
-
         print("\n ------------------------------ \n")
         print(f"Split: {split} \t | Min Error: {min_errors} \t | Min Methods: {min_method}")
         print("\n ------------------------------ \n")
 
     return min_methods, min_errors
 
+
 if __name__ == "__main__":
     state_vector = np.random.normal(loc=0, scale=1, size=1024)
     state_vector = state_vector / np.linalg.norm(state_vector)
-    
-    #compute_resources(state_vector, max_wires=12, verbose=True, prob_type="block_encoding")
+
+    # compute_resources(state_vector, max_wires=12, verbose=True, prob_type="block_encoding")
     compute_resources(state_vector, max_wires=50, verbose=True, prob_type="state_prep")
 
-
-    #min_methods, min_errors = load_state_vector_resources(state_vector, max_splits=3, max_num_wires=2, opt_param="t_gates")
-    #print(min_methods, min_errors)
+    # min_methods, min_errors = load_state_vector_resources(state_vector, max_splits=3, max_num_wires=2, opt_param="t_gates")
+    # print(min_methods, min_errors)

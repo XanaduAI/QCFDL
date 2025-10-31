@@ -17,14 +17,14 @@ class ResourceMottonen(qre.ResourceOperator):
         # Overriding the default init method to allow for CompactState as an input.
         self.num_rotations = num_rotations
         self.per_eps_error = per_eps_error
-        
+
         if wires is None:
             if num_wires is None:
-                raise(ValueError, "Must provide one of ``wires`` or ``num_wires``")
+                raise (ValueError, "Must provide one of ``wires`` or ``num_wires``")
             self.num_wires = num_wires
-        
+
         elif num_wires is not None and num_wires != len(wires):
-            raise(ValueError, f"Expected {num_wires} wires, got {wires}")
+            raise (ValueError, f"Expected {num_wires} wires, got {wires}")
 
         else:
             self.num_wires = len(wires)
@@ -76,7 +76,9 @@ class ResourceMottonen(qre.ResourceOperator):
         return qre.CompressedResourceOp(cls, num_wires=num_wires, params=params)
 
 
-def mottonen_resource(state_vector, error=(1e-3, 0.0), num_wires=None, max_wires=None, max_splits=0, verbose=False):
+def mottonen_resource(
+    state_vector, error=(1e-3, 0.0), num_wires=None, max_wires=None, max_splits=0, verbose=False
+):
     """Obtain L2-error and resources for MottonenStatePreparation template"""
 
     prec_error, _ = error
@@ -86,7 +88,9 @@ def mottonen_resource(state_vector, error=(1e-3, 0.0), num_wires=None, max_wires
     per_eps_error = prec_error / np.sqrt(num_rotations)
 
     num_op_wires = int(np.log2(len(state_vector)))
-    res = qre.estimate(ResourceMottonen)(num_rotations=num_rotations, per_eps_error=per_eps_error, num_wires=num_op_wires)
+    res = qre.estimate(ResourceMottonen)(
+        num_rotations=num_rotations, per_eps_error=per_eps_error, num_wires=num_op_wires
+    )
 
     if verbose:
         print(

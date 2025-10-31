@@ -19,7 +19,7 @@ class ResourceMottonenBlockEncoding(qre.ResourceOperator):
         r"""Returns a dictionary representing the resources of the operator. The
         keys are the operators and the associated values are the counts."""
 
-        n_2 = 2 ** num_ctrls
+        n_2 = 2**num_ctrls
 
         roty = qre.resource_rep(qre.RY, {"precision": per_rot_error})
         gate_lst = [qre.GateCount(roty, n_2)]
@@ -45,9 +45,11 @@ class ResourceMottonenBlockEncoding(qre.ResourceOperator):
             "per_rot_error": per_rot_error,
         }
         return qre.CompressedResourceOp(cls, num_ctrls, params)
-    
 
-def mottonen_block_encoding_resource(state_vector, error=(1e-3, 0.0), num_wires=None, max_wires=None, max_splits=0, verbose=False):
+
+def mottonen_block_encoding_resource(
+    state_vector, error=(1e-3, 0.0), num_wires=None, max_wires=None, max_splits=0, verbose=False
+):
     """Obtain Linf-error and resources for MottonenStatePreparation template"""
 
     prec_error, _ = error

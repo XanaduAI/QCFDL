@@ -13,7 +13,9 @@ from pennylane.estimator.resource_operator import (
 from qcfdl.wf_utils import eval_approx_vec
 
 
-def qrom_prep_resource(state_vector, error=(1e-3, 0.0), num_wires=None, max_wires=None, max_splits=0, verbose=False):
+def qrom_prep_resource(
+    state_vector, error=(1e-3, 0.0), num_wires=None, max_wires=None, max_splits=0, verbose=False
+):
     """Obtain L2-error and resources for QROMStatePreparation template"""
 
     prec_error, _ = error
@@ -27,13 +29,18 @@ def qrom_prep_resource(state_vector, error=(1e-3, 0.0), num_wires=None, max_wire
 
     wf_creal = np.real_if_close(state_vector, tol=1000)
     gate_set = {"Hadamard", "S", "T", "CNOT", "GlobalPhase"}
-    num_work_wires=max(0, max_wires - num_wires - num_prec_wires)
+    num_work_wires = max(0, max_wires - num_wires - num_prec_wires)
 
-    res = qre.estimate(ResourceQROMStatePreparation, gate_set=gate_set, tight_wires_budget=False, zeroed_wires=num_work_wires)(
+    res = qre.estimate(
+        ResourceQROMStatePreparation,
+        gate_set=gate_set,
+        tight_wires_budget=False,
+        zeroed_wires=num_work_wires,
+    )(
         num_state_qubits=num_wires,
         num_precision_wires=num_prec_wires,
         num_work_wires=num_work_wires,
-        positive_and_real=np.all(np.isreal(wf_creal)) and np.all(wf_creal >= 0.0)
+        positive_and_real=np.all(np.isreal(wf_creal)) and np.all(wf_creal >= 0.0),
     )
 
     if verbose:
@@ -41,7 +48,6 @@ def qrom_prep_resource(state_vector, error=(1e-3, 0.0), num_wires=None, max_wire
             f"Num `rotations`: {num_rotations} \t| # Precision wires: {num_prec_wires} \t| \n"
             f"Resources: " + str(res)
         )
-
 
     return res.gate_counts
 
@@ -63,9 +69,21 @@ class ResourceQROMStatePreparation(ResourceOperator):
         in `arXiv:0208112 <https://arxiv.org/abs/quant-ph/0208112>`_.
     """
 
-    resource_keys = {"num_state_qubits", "num_work_wires", "num_precision_wires", "positive_and_real"}
+    resource_keys = {
+        "num_state_qubits",
+        "num_work_wires",
+        "num_precision_wires",
+        "positive_and_real",
+    }
 
-    def __init__(self, num_state_qubits, num_precision_wires=None, positive_and_real=False, num_work_wires=None, wires=None):
+    def __init__(
+        self,
+        num_state_qubits,
+        num_precision_wires=None,
+        positive_and_real=False,
+        num_work_wires=None,
+        wires=None,
+    ):
         # Overriding the default init method to allow for CompactState as an input.
         self.num_wires = num_state_qubits
         self.num_work_wires = num_work_wires
@@ -118,7 +136,6 @@ class ResourceQROMStatePreparation(ResourceOperator):
                     )
                 )
             )
-
 
         t = qre.T.resource_rep()
         h = qre.Hadamard.resource_rep()
@@ -186,7 +203,13 @@ class ResourceQROMStatePreparation(ResourceOperator):
         }
 
     @classmethod
-    def resource_rep(cls, num_state_qubits, num_precision_wires=None, positive_and_real=False, num_work_wires=None):
+    def resource_rep(
+        cls,
+        num_state_qubits,
+        num_precision_wires=None,
+        positive_and_real=False,
+        num_work_wires=None,
+    ):
         r"""Returns a compressed representation needed to compute a resource estimation."""
         params = {
             "num_state_qubits": num_state_qubits,
@@ -388,7 +411,9 @@ class ResourceQROM(ResourceOperator):
     ):
         r"""The resource decomposition for QROM controlled on a single wire."""
         W_opt = select_swap_depth or ResourceQROM._t_optimized_select_swap_width(
-            num_bitstrings, size_bitstring, self.wires,
+            num_bitstrings,
+            size_bitstring,
+            self.wires,
         )
         L_opt = math.ceil(num_bitstrings / W_opt)
         l = math.ceil(math.log2(L_opt))
@@ -486,7 +511,7 @@ class ResourceQROM(ResourceOperator):
         num_bit_flips = target_resource_params.get("num_bit_flips", None)
         select_swap_depth = target_resource_params.get("select_swap_depth", None)
         clean = target_resource_params.get("clean", True)
-        
+
         if num_zero_ctrl:
             x = qre.X.resource_rep()
             gate_cost.append(GateCount(x, 2 * num_zero_ctrl))
@@ -507,13 +532,9 @@ class ResourceQROM(ResourceOperator):
             return gate_cost
 
         gate_cost.append(qre.Allocate(1))
-        gate_cost.append(
-            GateCount(qre.MultiControlledX.resource_rep(num_ctrl_wires, 0))
-        )
+        gate_cost.append(GateCount(qre.MultiControlledX.resource_rep(num_ctrl_wires, 0)))
         gate_cost.extend(single_ctrl_cost)
-        gate_cost.append(
-            GateCount(qre.MultiControlledX.resource_rep(num_ctrl_wires, 0))
-        )
+        gate_cost.append(GateCount(qre.MultiControlledX.resource_rep(num_ctrl_wires, 0)))
         gate_cost.append(qre.Deallocate(1))
         return gate_cost
 
@@ -577,4 +598,3 @@ class ResourceQROM(ResourceOperator):
             "clean": clean,
         }
         return CompressedResourceOp(cls, num_wires, params)
-

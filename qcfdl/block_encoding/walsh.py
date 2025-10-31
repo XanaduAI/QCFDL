@@ -15,12 +15,12 @@ class ResourceWalshBlockEncoding(qre.ResourceOperator):
     def __init__(self, walsh_dim, num_wires=None, per_eps_error=1e-3, wires=None):
         self.walsh_dim = walsh_dim
         self.per_eps_error = per_eps_error
-        
+
         if wires is None:
             if num_wires is None:
                 raise ValueError("Must provide one of ``wires`` or ``num_wires``")
             self.num_wires = num_wires
-        
+
         elif num_wires is not None and num_wires != len(wires):
             raise ValueError(f"Expected {num_wires} wires, got {wires}")
 
@@ -41,7 +41,7 @@ class ResourceWalshBlockEncoding(qre.ResourceOperator):
         gate_lst.append(qre.GateCount(qre.S.resource_rep(), 2))
 
         crz = qre.resource_rep(qre.CRZ, {"precision": per_eps_error})
-        gate_lst.append(qre.GateCount(crz, 2*walsh_dim))
+        gate_lst.append(qre.GateCount(crz, 2 * walsh_dim))
         return gate_lst
 
     @property
@@ -64,7 +64,9 @@ class ResourceWalshBlockEncoding(qre.ResourceOperator):
         return qre.CompressedResourceOp(cls, num_wires=num_wires, params=params)
 
 
-def walsh_block_encoding_resource(state_vector, error=(1e-3, 1e-3), num_wires=None, max_wires=None, max_splits=0, verbose=False):
+def walsh_block_encoding_resource(
+    state_vector, error=(1e-3, 1e-3), num_wires=None, max_wires=None, max_splits=0, verbose=False
+):
     """Obtain Linf-error and resources for WalshBlockEncoding template."""
 
     prec_error, approx_error = error
@@ -84,9 +86,8 @@ def walsh_block_encoding_resource(state_vector, error=(1e-3, 1e-3), num_wires=No
         inverse_walsh_state = _walsh_hadamard_transform(simplified_state) / max_walsh_dim
         error = np.max(np.abs(inverse_walsh_state - target_vector))
 
-        if error <= approx_error: 
+        if error <= approx_error:
             break
-
 
     truncated_state = simplified_state[:walsh_dim]
     if not np.allclose(truncated_state, 0.0):

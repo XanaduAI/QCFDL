@@ -45,7 +45,9 @@ class ResourceQSPBlockEncoding(qre.ResourceOperator):
         return qre.CompressedResourceOp(cls, num_wires, params)
 
 
-def qsp_block_encoding_resource(state_vector, error=(1e-3, 1e-3), num_wires=None, max_wires=None, max_splits=0, verbose=False):
+def qsp_block_encoding_resource(
+    state_vector, error=(1e-3, 1e-3), num_wires=None, max_wires=None, max_splits=0, verbose=False
+):
     """Obtain Linf-error and resources for QSPBlockEncoding template."""
 
     _, approx_error = error
@@ -59,14 +61,13 @@ def qsp_block_encoding_resource(state_vector, error=(1e-3, 1e-3), num_wires=None
 
     xs_vals = np.sin(np.arange(max_poly_deg))
     for poly_deg in np.round(poly_degs).astype(int):
-        cheb = np.polynomial.Chebyshev.fit(xs_vals, state_vector, poly_deg, domain=[-1,1])
+        cheb = np.polynomial.Chebyshev.fit(xs_vals, state_vector, poly_deg, domain=[-1, 1])
         approx_on_s = cheb(xs_vals)
         error = np.max(np.abs(approx_on_s - state_vector))
         if error <= approx_error:
             break
 
     gate_set = {"Hadamard", "S", "T", "CNOT", "GlobalPhase"}
-
 
     res = qre.estimate(ResourceQSPBlockEncoding, gate_set=gate_set)(
         poly_deg=int(poly_deg), num_wires=num_wires
