@@ -12,7 +12,6 @@ def fsl_resource_circuit(fourier_coeffs, num_fourier, num_wires, aux_info):
     num_ctrl_wires = len(aux_info["registers"].get("ctrl_wires", []))
     num_zero_ctrl_wires = aux_info["zero_ctrl_wires"]
     num_work_wires = max(0, aux_info["max_wires"] - num_wires - num_prec_wires - num_ctrl_wires)
-    print(num_ctrl_wires, num_zero_ctrl_wires, num_work_wires, num_prec_wires)
 
     if num_ctrl_wires == 0:
         if num_work_wires > 0:
