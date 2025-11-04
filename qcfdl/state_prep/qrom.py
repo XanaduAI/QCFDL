@@ -10,8 +10,6 @@ from pennylane.estimator.resource_operator import (
     resource_rep,
 )
 
-from qcfdl.wf_utils import eval_approx_vec
-
 
 def qrom_prep_resource(
     state_vector, error=(1e-3, 0.0), num_wires=None, max_wires=None, num_splits=0, verbose=False

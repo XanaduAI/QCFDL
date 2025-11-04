@@ -3,8 +3,6 @@ from functools import reduce
 import numpy as np
 import pennylane.estimator as qre
 
-from qcfdl.wf_utils import eval_approx_vec
-
 
 ## Helper function for generating MPS from state vector:
 def mps_right_canonical(state, max_bond_dim):

@@ -9,7 +9,7 @@ from pennylane.estimator.resource_operator import (
     resource_rep,
 )
 
-from qcfdl.state_prep.qrom import ResourceQROM
+from state_prep.qrom import ResourceQROM
 
 
 def qrom_block_encoding_resource(
