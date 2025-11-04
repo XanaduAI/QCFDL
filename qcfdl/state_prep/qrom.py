@@ -14,42 +14,63 @@ from qcfdl.wf_utils import eval_approx_vec
 
 
 def qrom_prep_resource(
-    state_vector, error=(1e-3, 0.0), num_wires=None, max_wires=None, max_splits=0, verbose=False
+    state_vector, error=(1e-3, 0.0), num_wires=None, max_wires=None, num_splits=0, verbose=False
 ):
     """Obtain L2-error and resources for QROMStatePreparation template"""
 
     prec_error, _ = error
-    __ = list(range(max_splits))
+    split_dims = np.linspace(0, len(state_vector), 2**num_splits + 1).astype(int)
 
-    if num_wires is None:
-        num_wires = int(np.ceil(np.log2(state_vector.shape[0])))
+    resource_counts = []
+    for split in range(len(split_dims) - 1):
 
-    num_rotations = len(state_vector) - 1
-    num_prec_wires = int(np.log2(np.pi * np.sqrt(num_rotations) / prec_error))
+        split_state_vector = state_vector[split_dims[split] : split_dims[split + 1]]
 
-    wf_creal = np.real_if_close(state_vector, tol=1000)
-    gate_set = {"Hadamard", "S", "T", "CNOT", "GlobalPhase"}
-    num_work_wires = max(0, max_wires - num_wires - num_prec_wires)
+        if num_wires is None:
+            num_wires = int(np.ceil(np.log2(len(split_state_vector))))
 
-    res = qre.estimate(
-        ResourceQROMStatePreparation,
-        gate_set=gate_set,
-        tight_wires_budget=False,
-        zeroed_wires=num_work_wires,
-    )(
-        num_state_qubits=num_wires,
-        num_precision_wires=num_prec_wires,
-        num_work_wires=num_work_wires,
-        positive_and_real=np.all(np.isreal(wf_creal)) and np.all(wf_creal >= 0.0),
-    )
+        num_rotations = len(split_state_vector) - 1
+        num_prec_wires = int(np.log2(np.pi * np.sqrt(num_rotations) / prec_error))
 
-    if verbose:
-        print(
-            f"Num `rotations`: {num_rotations} \t| # Precision wires: {num_prec_wires} \t| \n"
-            f"Resources: " + str(res)
+        wf_creal = np.real_if_close(split_state_vector, tol=1000)
+        gate_set = {"Hadamard", "S", "T", "CNOT", "GlobalPhase"}
+        num_work_wires = max(0, max_wires - num_wires - num_prec_wires - num_splits)
+
+        qrom_state_prep = ResourceQROMStatePreparation(
+            num_state_qubits=num_wires,
+            num_precision_wires=num_prec_wires,
+            num_work_wires=num_work_wires,
+            positive_and_real=np.all(np.isreal(wf_creal)) and np.all(wf_creal >= 0.0),
         )
 
-    return res.gate_counts
+        if num_splits == 0:
+            res = qre.estimate(
+                qrom_state_prep,
+                gate_set=gate_set,
+                tight_wires_budget=False,
+                zeroed_wires=num_work_wires,
+            )
+        else:
+            res = qre.estimate(
+                qre.Controlled(
+                    qrom_state_prep,
+                    num_ctrl_wires=num_splits,
+                    num_zero_ctrl=bin(split)[2:].zfill(num_splits).count("0"),
+                ),
+                gate_set=gate_set,
+                tight_wires_budget=False,
+                zeroed_wires=num_work_wires,
+            )
+
+        resource_counts.append(res.gate_counts)
+
+        if verbose:
+            print(
+                f"Num `rotations`: {num_rotations} \t| # Precision wires: {num_prec_wires} \t| \n"
+                f"Resources: " + str(res)
+            )
+
+    return resource_counts[0] if len(resource_counts) == 1 else resource_counts
 
 
 class ResourceQROMStatePreparation(ResourceOperator):
@@ -401,8 +422,9 @@ class ResourceQROM(ResourceOperator):
 
         return gate_cost
 
+    @classmethod
     def single_controlled_res_decomp(
-        self,
+        cls,
         num_bitstrings,
         size_bitstring,
         num_bit_flips,
@@ -413,7 +435,6 @@ class ResourceQROM(ResourceOperator):
         W_opt = select_swap_depth or ResourceQROM._t_optimized_select_swap_width(
             num_bitstrings,
             size_bitstring,
-            self.wires,
         )
         L_opt = math.ceil(num_bitstrings / W_opt)
         l = math.ceil(math.log2(L_opt))
@@ -520,11 +541,11 @@ class ResourceQROM(ResourceOperator):
             num_bit_flips = (num_bitstrings * size_bitstring) // 2
 
         single_ctrl_cost = cls.single_controlled_res_decomp(
-            num_bitstrings,
-            size_bitstring,
-            num_bit_flips,
-            select_swap_depth,
-            clean,
+            num_bitstrings=num_bitstrings,
+            size_bitstring=size_bitstring,
+            num_bit_flips=num_bit_flips,
+            select_swap_depth=select_swap_depth,
+            clean=clean,
         )
 
         if num_ctrl_wires == 1:

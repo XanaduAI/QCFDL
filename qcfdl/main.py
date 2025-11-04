@@ -78,23 +78,33 @@ def compute_resources(
         del candidate_methods["QROM State Prep"]
 
     resources_results = []
-    for name, method in candidate_methods.items():
-        print(f"Method: {name} \n")
-        resources_results.append(
-            method(
-                amplitudes,
-                error=error,
-                num_wires=num_wires,
-                max_wires=max_wires,
-                max_splits=max_splits,
-                verbose=verbose,
+    for split in range(max_splits + 1):
+        if max_splits > 0:
+            print(f"Using {split} splits... \n")
+
+        split_results = []
+        for name, method in candidate_methods.items():
+            print(f"Method: {name} \n")
+            split_results.append(
+                method(
+                    amplitudes,
+                    error=error,
+                    num_wires=num_wires,
+                    max_wires=max_wires,
+                    num_splits=split,
+                    verbose=verbose,
+                )
             )
-        )
 
-        if not verbose:
-            print(f"Resources: {resources_results[-1]}")
+            if not verbose:
+                print(f"Resources: {split_results[-1]}")
 
-        print("--" * 20)
+            print("--" * 20)
+
+        resources_results.append(split_results)
+
+    if max_splits == 0:
+        return resources_results[0]
 
     return resources_results
 

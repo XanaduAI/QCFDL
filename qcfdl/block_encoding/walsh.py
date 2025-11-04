@@ -65,12 +65,12 @@ class ResourceWalshBlockEncoding(qre.ResourceOperator):
 
 
 def walsh_block_encoding_resource(
-    state_vector, error=(1e-3, 1e-3), num_wires=None, max_wires=None, max_splits=0, verbose=False
+    state_vector, error=(1e-3, 1e-3), num_wires=None, max_wires=None, num_splits=0, verbose=False
 ):
     """Obtain Linf-error and resources for WalshBlockEncoding template."""
 
     prec_error, approx_error = error
-    control_wires = list(range(max_splits))
+    __ = list(range(num_splits))
     target_vector = 2 * np.arccos(state_vector)
 
     if num_wires is None:
