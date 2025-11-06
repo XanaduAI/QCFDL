@@ -161,8 +161,6 @@ def compute_split_resources(
         print("--" * 20, "\n")
         resources_results.append(split_results)
 
-    print(resources_results[0])
-
     res_results = dict()
     for perm_split in it.product(range(len(methods)), repeat = 2 ** max_splits):
 
