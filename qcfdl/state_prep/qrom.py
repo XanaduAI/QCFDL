@@ -197,8 +197,8 @@ class ResourceQROMStatePreparation(ResourceOperator):
                         resource_rep(
                             ResourceQROM,
                             {
-                                "num_bitstrings": num_bitstrings,
-                                "num_bit_flips": num_bit_flips,
+                                "num_bitstrings": 2 ** num_state_qubits,
+                                "num_bit_flips": 2 ** (num_state_qubits - 1),
                                 "size_bitstring": num_precision_wires,
                                 "select_swap_depth": num_work_wires // num_precision_wires + 1,
                                 "clean": False,
