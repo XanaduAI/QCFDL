@@ -46,12 +46,12 @@ class ResourceQSPBlockEncoding(qre.ResourceOperator):
 
 
 def qsp_block_encoding_resource(
-    state_vector, error=(1e-3, 1e-3), num_wires=None, max_wires=None, max_splits=0, verbose=False
+    state_vector, error=(1e-3, 1e-3), num_wires=None, max_wires=None, num_splits=0, verbose=False
 ):
     """Obtain Linf-error and resources for QSPBlockEncoding template."""
 
     _, approx_error = error
-    __ = list(range(max_splits))
+    __ = list(range(num_splits))
 
     if num_wires is None:
         num_wires = int(np.ceil(np.log2(state_vector.shape[0])))

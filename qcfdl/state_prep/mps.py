@@ -3,8 +3,6 @@ from functools import reduce
 import numpy as np
 import pennylane.estimator as qre
 
-from qcfdl.wf_utils import eval_approx_vec
-
 
 ## Helper function for generating MPS from state vector:
 def mps_right_canonical(state, max_bond_dim):
@@ -38,41 +36,59 @@ def mps_right_canonical(state, max_bond_dim):
 
 
 def mps_resource(
-    state_vector, error=(1e-3, 1e-3), num_wires=None, max_wires=None, max_splits=0, verbose=False
+    state_vector, error=(1e-3, 1e-3), num_wires=None, max_wires=None, num_splits=0, verbose=False
 ):
     """Obtain L2-error and resources for MPSPrep"""
     prec_error, approx_error = error
-    if num_wires is None:
-        num_wires = int(np.ceil(np.log2(state_vector.shape[0])))
 
-    max_bond_dim = 2 ** (num_wires - 1)
-    bond_dims = np.geomspace(2, max_bond_dim, int(np.ceil(np.log2(max_bond_dim))))
+    split_dims = np.linspace(0, len(state_vector), 2**num_splits + 1).astype(int)
 
-    chi = bond_dims[0]
-    for bond_dim in bond_dims:
-        num_work_wires = int(np.ceil(np.log2(bond_dim)))
-        mps = mps_right_canonical(state_vector, int(np.round(bond_dim)))
-        mps_state_vec = reduce(lambda acc, x: np.tensordot(acc, x, axes=([-1], [0])), mps).reshape(
-            -1
-        )
-        error = np.linalg.norm(mps_state_vec - state_vector, ord=2)
-        if error <= approx_error:
-            chi = int(np.round(bond_dim))
-            break
+    resource_counts = []
+    for split in range(len(split_dims) - 1):
 
-    gate_set = {"Hadamard", "S", "T", "CNOT", "GlobalPhase"}
-    per_eps_error = 2 * prec_error / (chi * np.sqrt(num_wires))
+        split_state_vector = state_vector[split_dims[split] : split_dims[split + 1]]
 
-    res = qre.estimate(qre.MPSPrep, gate_set=gate_set)(
-        num_mps_matrices=num_wires,
-        max_bond_dim=chi,
-        precision=per_eps_error,
-    )
+        if num_wires is None:
+            num_wires = int(np.ceil(np.log2(len(split_state_vector))))
 
-    if verbose:
-        print(
-            f"Bond dim: 2^{int(np.round(np.log2(chi)))} \t| L2 Error: {np.round(error, 6)} \t| \n"
-            f"Resources: " + str(res)
-        )
+        max_bond_dim = 2 ** (num_wires - 1)
+        bond_dims = np.geomspace(2, max_bond_dim, int(np.ceil(np.log2(max_bond_dim))))
 
-    return res.gate_counts
+        chi = bond_dims[0]
+        for bond_dim in bond_dims:
+            # num_work_wires = int(np.ceil(np.log2(bond_dim)))
+            mps = mps_right_canonical(split_state_vector, int(np.round(bond_dim)))
+            mps_state_vec = reduce(
+                lambda acc, x: np.tensordot(acc, x, axes=([-1], [0])), mps
+            ).reshape(-1)
+            error = np.linalg.norm(mps_state_vec - split_state_vector, ord=2)
+            if error <= approx_error:
+                chi = int(np.round(bond_dim))
+                break
+
+        gate_set = {"Hadamard", "S", "T", "CNOT", "GlobalPhase"}
+        per_eps_error = 2 * prec_error / (chi * np.sqrt(num_wires))
+
+        mps_prep = qre.MPSPrep(num_wires, max_bond_dim=chi, precision=per_eps_error)
+
+        if num_splits == 0:
+            res = qre.estimate(mps_prep, gate_set=gate_set)
+        else:
+            res = qre.estimate(
+                qre.Controlled(
+                    mps_prep,
+                    num_ctrl_wires=num_splits,
+                    num_zero_ctrl=bin(split)[2:].zfill(num_splits).count("0"),
+                ),
+                gate_set=gate_set,
+            )
+
+        resource_counts.append(res.gate_counts)
+
+        if verbose:
+            print(
+                f"Bond dim: 2^{int(np.round(np.log2(chi)))} \t| L2 Error: {np.round(error, 6)} \t| \n"
+                f"Resources: " + str(res)
+            )
+
+    return resource_counts[0] if len(resource_counts) == 1 else resource_counts

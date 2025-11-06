@@ -48,12 +48,12 @@ class ResourceMottonenBlockEncoding(qre.ResourceOperator):
 
 
 def mottonen_block_encoding_resource(
-    state_vector, error=(1e-3, 0.0), num_wires=None, max_wires=None, max_splits=0, verbose=False
+    state_vector, error=(1e-3, 0.0), num_wires=None, max_wires=None, num_splits=0, verbose=False
 ):
     """Obtain Linf-error and resources for MottonenStatePreparation template"""
 
     prec_error, _ = error
-    control_wires = list(range(max_splits))
+    control_wires = list(range(num_splits))
 
     num_rotations = max(len(state_vector), 1)
     per_rot_error = prec_error / np.sqrt(num_rotations)

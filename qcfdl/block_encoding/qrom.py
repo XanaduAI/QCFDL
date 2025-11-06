@@ -9,16 +9,16 @@ from pennylane.estimator.resource_operator import (
     resource_rep,
 )
 
-from qcfdl.state_prep.qrom import ResourceQROM
+from state_prep.qrom import ResourceQROM
 
 
 def qrom_block_encoding_resource(
-    state_vector, error=(1e-3, 0.0), num_wires=None, max_wires=None, max_splits=0, verbose=False
+    state_vector, error=(1e-3, 0.0), num_wires=None, max_wires=None, num_splits=0, verbose=False
 ):
     """Obtain Linf-error and resources for QROMStatePreparation template"""
 
     prec_error, _ = error
-    control_wires = list(range(max_splits))
+    __ = list(range(num_splits))
 
     if num_wires is None:
         num_wires = int(np.ceil(np.log2(state_vector.shape[0])))

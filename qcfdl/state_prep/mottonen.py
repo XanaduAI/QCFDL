@@ -77,25 +77,45 @@ class ResourceMottonen(qre.ResourceOperator):
 
 
 def mottonen_resource(
-    state_vector, error=(1e-3, 0.0), num_wires=None, max_wires=None, max_splits=0, verbose=False
+    state_vector, error=(1e-3, 0.0), num_wires=None, max_wires=None, num_splits=0, verbose=False
 ):
     """Obtain L2-error and resources for MottonenStatePreparation template"""
 
     prec_error, _ = error
-    control_wires = list(range(max_splits))
+    split_dims = np.linspace(0, len(state_vector), 2**num_splits + 1).astype(int)
 
-    num_rotations = max(len(state_vector) - 1, 1)
-    per_eps_error = prec_error / np.sqrt(num_rotations)
+    resource_counts = []
+    for split in range(len(split_dims) - 1):
 
-    num_op_wires = int(np.log2(len(state_vector)))
-    res = qre.estimate(ResourceMottonen)(
-        num_rotations=num_rotations, per_eps_error=per_eps_error, num_wires=num_op_wires
-    )
+        split_state_vector = state_vector[split_dims[split] : split_dims[split + 1]]
 
-    if verbose:
-        print(
-            f"Num rotations: {num_rotations} \t| Error/Rotation: {np.round(per_eps_error, 6)} \t| \n"
-            f"Resources: " + str(res)
+        num_rotations = max(len(split_state_vector) - 1, 1)
+        per_eps_error = prec_error / np.sqrt(num_rotations)
+
+        num_op_wires = int(np.log2(len(split_state_vector)))
+        resource_mottonen = ResourceMottonen(
+            num_rotations=num_rotations, per_eps_error=per_eps_error, num_wires=num_op_wires
         )
 
-    return res.gate_counts
+        gate_set = {"Hadamard", "S", "T", "CNOT", "GlobalPhase"}
+        if num_splits == 0:
+            res = qre.estimate(resource_mottonen, gate_set=gate_set)
+        else:
+            res = qre.estimate(
+                qre.Controlled(
+                    resource_mottonen,
+                    num_ctrl_wires=num_splits,
+                    num_zero_ctrl=bin(split)[2:].zfill(num_splits).count("0"),
+                ),
+                gate_set=gate_set,
+            )
+
+        resource_counts.append(res.gate_counts)
+
+        if verbose:
+            print(
+                f"Num rotations: {num_rotations} \t| Error/Rotation: {np.round(per_eps_error, 6)} \t| \n"
+                f"Resources: " + str(res)
+            )
+
+    return resource_counts[0] if len(resource_counts) == 1 else resource_counts
